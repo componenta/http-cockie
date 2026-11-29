@@ -61,8 +61,9 @@ final class ServerRequestCookies
             return $request;
         }
 
-        $params[$name] = $value;
-        return $request->withCookieParams($params);
+        // Replace the slot, rather than assigning through a possible PHP
+        // reference shared with the original request or another parameter.
+        return $request->withCookieParams(array_replace($params, [$name => $value]));
     }
 
     /**

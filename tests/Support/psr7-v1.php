@@ -47,3 +47,13 @@ if (ResponseCookies::remove($updatedResponse, $definition)->hasHeader('Set-Cooki
 }
 
 echo "PSR-7 1.0.1 integration passed.\n";
+
+$shared = 'old';
+$referenceRequest = (new ServerRequestFactory())->createServerRequest('GET', 'https://example.test/')
+    ->withCookieParams(['sid' => &$shared, 'alias' => &$shared]);
+$referenceUpdate = ServerRequestCookies::set($referenceRequest, 'sid', 'new');
+if ($shared !== 'old'
+    || $referenceRequest->getCookieParams() !== ['sid' => 'old', 'alias' => 'old']
+    || $referenceUpdate->getCookieParams() !== ['sid' => 'new', 'alias' => 'old']) {
+    throw new RuntimeException('Parsed cookie update modified the source request.');
+}
