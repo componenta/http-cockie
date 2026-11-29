@@ -95,6 +95,16 @@ final class Grammar
         return preg_match("/,[ \t]*[!#$%&'*+.^_\\x60|~0-9A-Za-z-]+[ \t]*=/", $value) !== 0;
     }
 
+    /** Validate collection members without implicitly casting objects or scalars. */
+    public static function fieldString(#[SensitiveParameter] mixed $header): string
+    {
+        if (!is_string($header)) {
+            throw new InvalidArgumentException('Cookie header field must be a string.');
+        }
+
+        return $header;
+    }
+
     public static function headerValue(#[SensitiveParameter] string $header): void
     {
         if (preg_match('/[\x00-\x08\x0A-\x1F\x7F]/', $header) !== 0) {

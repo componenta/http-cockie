@@ -38,6 +38,7 @@ final class SetCookieHeaders
         $target = self::definitionScope($definition);
         $result = [];
         foreach ($headers as $header) {
+            $header = Grammar::fieldString($header);
             Grammar::headerValue($header);
             if (self::scope($header) === $target) {
                 $result[] = $header;
@@ -78,6 +79,7 @@ final class SetCookieHeaders
         $target = self::definitionScope($definition);
         $result = [];
         foreach ($headers as $header) {
+            $header = Grammar::fieldString($header);
             Grammar::headerValue($header);
             if (self::scope($header) !== $target) {
                 $result[] = $header;
@@ -101,6 +103,7 @@ final class SetCookieHeaders
         $target = self::definitionScope($cookie->definition);
         $result = [];
         foreach ($headers as $header) {
+            $header = Grammar::fieldString($header);
             Grammar::headerValue($header);
             $scope = self::scope($header);
             if ($scope === null) {
@@ -130,6 +133,7 @@ final class SetCookieHeaders
     {
         $seen = [];
         foreach ($headers as $header) {
+            $header = Grammar::fieldString($header);
             Grammar::headerValue($header);
             $scope = self::scope($header);
             if ($scope === null) {
