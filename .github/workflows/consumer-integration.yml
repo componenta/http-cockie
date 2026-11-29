@@ -38,10 +38,10 @@ jobs:
 
           root = pathlib.Path.cwd()
           pins = {
-              'session': ('76a25e999b28a94b2c98fd32a67ef657046e52da', '2.0.0'),
+              'session': ('1bd295b8f2e14af89465b5cfd454b0d918f301ca', '2.0.0'),
               'http-csrf-middleware': ('5526ecbca3c53c9e4fa0df3bb88e5794e23cb80e', '4.0.0'),
               'auth-session-http': ('6069228de1b4aeacac36d24587cddcbd69e4bb8d', '3.0.0'),
-              'auth-remember-me': ('2a427ca76eafbe48c9b6bbb6df432c839c371f79', '3.0.0'),
+              'auth-remember-me': ('80f45563dd92c4c09205d788a107092ad1cd71bf', '3.0.0'),
               'auth-session-database': ('788b2b1cd360b05ab340a30a6fd65b2db333ddaf', '2.0.0'),
               'auth': ('e2daf82df5afc0f0a78ff2f81a2ad2988b50508b', '4.0.0'),
               'auth-http': ('a2bbbf099fe4ae07aacb499da9265f03115a14f6', '2.0.0'),

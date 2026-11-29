@@ -147,6 +147,29 @@ final class SetCookieHeaders
         }
     }
 
+    /**
+     * Reject an already staged name regardless of scope. Unclassifiable
+     * fields are rejected because absence cannot be established safely.
+     * Unrelated repeated names are permitted.
+     *
+     * @param array<array-key, string> $headers
+     */
+    public static function assertNameAbsent(#[SensitiveParameter] array $headers, string $name): void
+    {
+        Grammar::name($name);
+        foreach ($headers as $header) {
+            $header = Grammar::fieldString($header);
+            Grammar::headerValue($header);
+            $scope = self::scope($header);
+            if ($scope === null) {
+                throw new InvalidArgumentException('Ambiguous Set-Cookie field.');
+            }
+            if ($scope[0] === $name) {
+                throw new InvalidArgumentException('Set-Cookie name is already staged.');
+            }
+        }
+    }
+
     /** @return array{string, ?string, ?string, bool} */
     private static function definitionScope(CookieDefinition $definition): array
     {
