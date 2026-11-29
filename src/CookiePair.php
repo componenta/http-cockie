@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Componenta\Http\Cookie;
 
 use Componenta\Http\Cookie\Internal\Grammar;
+use InvalidArgumentException;
 use SensitiveParameter;
 
 final readonly class CookiePair
@@ -38,6 +39,15 @@ final readonly class CookiePair
     public function toHeader(): string
     {
         return $this->name . '=' . $this->value;
+    }
+
+    /** @param array<array-key, mixed> $data */
+    public function __unserialize(#[SensitiveParameter] array $data): void
+    {
+        if (count($data) !== 2 || !is_string($data['name'] ?? null) || !is_string($data['value'] ?? null)) {
+            throw new InvalidArgumentException('Invalid serialized cookie pair.');
+        }
+        $this->__construct($data['name'], $data['value']);
     }
 
     /** @return array{name: string, value: string} */

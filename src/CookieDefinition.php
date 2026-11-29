@@ -101,6 +101,29 @@ final readonly class CookieDefinition
         ];
     }
 
+    /** @param array<array-key, mixed> $data */
+    public function __unserialize(#[SensitiveParameter] array $data): void
+    {
+        if (count($data) !== 7 || !is_string($data['name'] ?? null)
+            || !array_key_exists('path', $data) || !array_key_exists('domain', $data)
+            || !array_key_exists('sameSite', $data)
+            || !is_bool($data['secure'] ?? null) || !is_bool($data['httpOnly'] ?? null)
+            || !is_bool($data['partitioned'] ?? null)) {
+            throw new InvalidArgumentException('Invalid serialized cookie definition.');
+        }
+
+        $path = $data['path'];
+        $domain = $data['domain'];
+        $sameSite = $data['sameSite'];
+        if (($path !== null && !is_string($path))
+            || ($domain !== null && !is_string($domain))
+            || ($sameSite !== null && !$sameSite instanceof SameSite)) {
+            throw new InvalidArgumentException('Invalid serialized cookie definition.');
+        }
+
+        $this->__construct($data['name'], $path, $domain, $data['secure'], $data['httpOnly'], $sameSite, $data['partitioned']);
+    }
+
     /** Encode a logical value with rawurlencode(). Null expiry fields mean a session cookie. */
     public function create(
         #[SensitiveParameter] string $value,

@@ -32,6 +32,22 @@ final readonly class Cookie
         }
     }
 
+    /** @param array<array-key, mixed> $data */
+    public function __unserialize(#[SensitiveParameter] array $data): void
+    {
+        if (count($data) !== 4 || !($data['definition'] ?? null) instanceof CookieDefinition
+            || !is_string($data['value'] ?? null)
+            || !array_key_exists('expiresAt', $data) || !array_key_exists('maxAge', $data)) {
+            throw new InvalidArgumentException('Invalid serialized cookie.');
+        }
+        $expiresAt = $data['expiresAt'];
+        $maxAge = $data['maxAge'];
+        if (($expiresAt !== null && !is_int($expiresAt)) || ($maxAge !== null && !is_int($maxAge))) {
+            throw new InvalidArgumentException('Invalid serialized cookie.');
+        }
+        $this->__construct($data['definition'], $data['value'], $expiresAt, $maxAge);
+    }
+
     public function toHeader(): string
     {
         $d = $this->definition;
