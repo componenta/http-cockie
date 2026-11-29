@@ -34,6 +34,13 @@ final class Grammar
         }
     }
 
+    public static function outgoingValueSize(string $name, #[SensitiveParameter] string $value): void
+    {
+        if (strlen($value) > self::MAX_NAME_VALUE_BYTES - strlen($name)) {
+            throw new InvalidArgumentException('Cookie name and wire value exceed the supported browser size limit.');
+        }
+    }
+
     public static function wireValue(#[SensitiveParameter] string $value): void
     {
         // Quoted values are retained exactly as transmitted. A quote is

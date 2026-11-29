@@ -22,10 +22,8 @@ final readonly class Cookie
         public ?int $expiresAt = null,
         public ?int $maxAge = null,
     ) {
+        Grammar::outgoingValueSize($definition->name, $value);
         Grammar::wireValue($value);
-        if (strlen($value) > Grammar::MAX_NAME_VALUE_BYTES - strlen($definition->name)) {
-            throw new InvalidArgumentException('Cookie name and wire value exceed the supported browser size limit.');
-        }
         if ($expiresAt !== null && ($expiresAt < self::MIN_EXPIRY || $expiresAt > self::MAX_EXPIRY)) {
             throw new InvalidArgumentException('Cookie expiry is outside the supported date range.');
         }

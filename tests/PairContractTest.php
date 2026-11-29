@@ -36,9 +36,9 @@ it('does not accept structurally similar objects instead of validated cookie pai
     }
 });
 
-it('removes empty outgoing Cookie fields but retains explicit empty incoming source', function (): void {
+it('treats missing pairs as a no-op and retains an explicit empty incoming source', function (): void {
     $outgoing = new Request('GET', '/', ['Cookie' => '']);
-    expect(RequestCookies::remove($outgoing, 'sid')->hasHeader('Cookie'))->toBeFalse();
+    expect(RequestCookies::remove($outgoing, 'sid'))->toBe($outgoing);
     $incoming = (new ServerRequest('GET', '/'))
         ->withHeader('Cookie', '')
         ->withCookieParams(['other' => 'stale']);

@@ -33,3 +33,13 @@ it('does not impose outgoing browser size limits on the independent raw request 
     $value = str_repeat('x', 4097);
     expect(CookieHeader::unique('id=' . $value, 'id')?->value)->toBe($value);
 });
+
+
+it('rejects oversized logical and raw input without changing exact valid boundaries', function (): void {
+    $definition = new CookieDefinition('sid');
+    $large = str_repeat('x', 1024 * 1024);
+    expect(fn () => $definition->create($large))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => $definition->createRaw($large))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => new CookieDefinition($large))->toThrow(InvalidArgumentException::class)
+        ->and($definition->create(str_repeat('a', 4093))->value)->toHaveLength(4093);
+});
