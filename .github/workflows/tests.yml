@@ -22,3 +22,24 @@ jobs:
       - run: composer check
       - run: vendor/bin/pest --order-by=random --random-order-seed=20261129
       - run: composer benchmark -- --iterations=1 --revs=100
+  psr7-v1:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.4', '8.5']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          tools: composer:v2
+      - name: Install the oldest PSR-7 contract with Slim
+        run: |
+          composer remove --dev --no-update guzzlehttp/psr7 laminas/laminas-diactoros nyholm/psr7
+          composer require --no-update psr/http-message:1.0.1
+          composer update --no-interaction --prefer-dist
+          composer show psr/http-message
+      - run: composer analyse
+      - run: php tests/Support/psr7-v1.php

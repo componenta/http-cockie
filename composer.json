@@ -5,12 +5,17 @@
     "license": "MIT",
     "require": {
         "php": "^8.4",
-        "php-64bit": "*"
+        "php-64bit": "*",
+        "psr/http-message": "^1.0 || ^2.0"
     },
     "require-dev": {
+        "guzzlehttp/psr7": "^2.8",
+        "laminas/laminas-diactoros": "^3.8",
+        "nyholm/psr7": "^1.8",
         "pestphp/pest": "^4.0",
         "phpbench/phpbench": "^1.7",
-        "phpstan/phpstan": "^2.1"
+        "phpstan/phpstan": "^2.1",
+        "slim/psr7": "^1.7"
     },
     "autoload": {
         "psr-4": {

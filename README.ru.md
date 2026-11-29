@@ -1,6 +1,6 @@
 # Componenta HTTP Cookie
 
-Независимая библиотека HTTP-cookie для 64-разрядного PHP 8.4+. Не зависит от PSR-7, не обращается к суперглобальным переменным и не отправляет заголовки самостоятельно.
+Независимая библиотека HTTP-cookie для 64-разрядного PHP 8.4+. Ядро не использует PSR-7, не обращается к суперглобальным переменным и не отправляет заголовки самостоятельно. Встроенные адаптеры зависят только от контрактов `psr/http-message` (1.x или 2.x), без конкретной реализации.
 
 ## Публичный API
 
@@ -37,3 +37,35 @@
 `SetCookieHeaders::matching(array $headers, CookieDefinition $definition): array` возвращает исходные поля с совпавшей явной областью действия. `remove(array $headers, CookieDefinition $definition): array` удаляет подготовленные поля, но не удаляет cookie в браузере. Для удаления в браузере используйте `expire()`. `replaceExclusive(array $headers, Cookie $cookie): array` отклоняет неразличимые поля и конфликты областей действия одноимённых cookie; посторонние однозначно разобранные поля сохраняются. Режим предназначен для учётных данных.
 
 PSR-7: передавайте отдельные поля через `getHeader()`, не через `getHeaderLine()`. `getCookieParams()` — отдельное разобранное представление; оно не синхронизируется автоматически с заголовком. Сокрытие значений в отладочном выводе не защищает их при произвольной сериализации, JSON-кодировании, рефлексии или прямом журналировании.
+
+## Интеграция с PSR-7
+
+В том же пакете находятся `Componenta\Http\Cookie\Psr7\RequestCookies` и `ResponseCookies`. Оба класса не хранят состояние и работают с неизменяемыми сообщениями PSR-7.
+
+### RequestCookies
+
+| Метод | Назначение |
+|---|---|
+| `all(RequestInterface $request, ?CookieHeaderLimits $limits = null): array` | Все пары из исходных полей, включая повторения, в исходном порядке. |
+| `get(RequestInterface $request, string $name, ?CookieHeaderLimits $limits = null): ?CookiePair` | Единственная пара из заголовка; некорректный синтаксис и повтор имени отклоняются. |
+| `readValue(ServerRequestInterface $request, string $name, ?CookieHeaderLimits $limits = null): ?string` | Декодирует исходное значение один раз. Только при отсутствии исходных полей читает уже разобранный строковый параметр без декодирования. |
+| `set(RequestInterface $request, CookiePair $pair, ?CookieHeaderLimits $limits = null): RequestInterface` | Заменяет все пары данного имени одной парой, сохраняя посторонние повторения. |
+| `remove(RequestInterface $request, string $name, ?CookieHeaderLimits $limits = null): RequestInterface` | Удаляет пары данного имени; если удалена последняя пара, удаляет поле. |
+
+Исходный запрос не изменяется. При изменении пары собираются в одно поле Cookie. Ограничения действуют на входные данные и результирующее поле.
+
+**Два независимых представления:** `all()`, `get()`, `set()` и `remove()` работают только с исходными полями и не меняют `getCookieParams()`. После удаления последнего поля отдельно заданные параметры снова могут использоваться явным резервным чтением `readValue()`. При необходимости изменить также разобранные параметры используйте `withCookieParams()` явно. Для чтения исключительно исходных полей используйте `get()?->decodedValue()`. Некорректное или повторяющееся исходное значение никогда не заменяется резервным параметром.
+
+### ResponseCookies
+
+| Метод | Назначение |
+|---|---|
+| `all(ResponseInterface $response): array` | Все исходные отдельные поля Set-Cookie. |
+| `matching(ResponseInterface $response, CookieDefinition $definition): array` | Все поля с совпадающими явными именем, доменом, путём и признаком Partitioned. |
+| `get(ResponseInterface $response, CookieDefinition $definition): ?string` | Единственное исходное поле или null; повтор области действия вызывает исключение. |
+| `set(ResponseInterface $response, Cookie $cookie): ResponseInterface` | Заменяет только совпадающую область действия. |
+| `setExclusive(ResponseInterface $response, Cookie $cookie): ResponseInterface` | Отклоняет неоднозначные поля и конфликты областей действия одноимённых cookie. Рекомендуется для учётных данных. |
+| `expire(ResponseInterface $response, CookieDefinition $definition): ResponseInterface` | Отправляет cookie с истекшим сроком для исходной области действия. Для исключительного имени используйте `setExclusive($response, $definition->expire())`. |
+| `remove(ResponseInterface $response, CookieDefinition $definition): ResponseInterface` | Удаляет подготовленные поля ответа, а не cookie из браузера. |
+
+Поиск и чтение используют определение явной области действия из ядра, а не полный браузерный разбор Set-Cookie. Сохранение исходных строк исключает потерю неизвестных атрибутов. Посторонние поля, тело и статус ответа не изменяются. Поля Set-Cookie никогда не объединяются запятой.
