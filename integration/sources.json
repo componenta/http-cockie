@@ -26,7 +26,7 @@
     },
     "componenta/auth-http": {
       "repository": "componenta/auth-http",
-      "sha": "5d7fc2cb18aaa16b22db8d86372b7b2196c596eb",
+      "sha": "3a7bdda8a374ed1a738b7b57893b7d156a09ba26",
       "version": "2.0.0"
     },
     "componenta/auth-jwt": {
@@ -36,17 +36,17 @@
     },
     "componenta/auth-magic-link": {
       "repository": "componenta/auth-magic-link",
-      "sha": "108a953ca67f296b4fc3c760703ec0a1693930e1",
+      "sha": "6e7a23b6849002466afa25127c01b16ad8c8dd9a",
       "version": "3.0.0"
     },
     "componenta/auth-otp": {
       "repository": "componenta/auth-otp",
-      "sha": "4807af146cf3e4e532e613f7789a33595beeb309",
+      "sha": "bb0e0b23a46214cb1c0fe975a0c4331e26f02ba2",
       "version": "3.0.0"
     },
     "componenta/auth-password": {
       "repository": "componenta/auth-password",
-      "sha": "a269b52e0708034670cb98e7029c0b81deec9c35",
+      "sha": "10b33ae2e2d59bc5b63b0c9b6a576e56d9d08b7d",
       "version": "3.0.0"
     },
     "componenta/auth-recovery-code": {
@@ -81,12 +81,12 @@
     },
     "componenta/auth-totp": {
       "repository": "componenta/auth-totp",
-      "sha": "41885a33e2ca44d54395ca695b013acdd7e9fae3",
+      "sha": "413519571d683cdb6f9f2e7ccaafa1e12de89c24",
       "version": "3.0.0"
     },
     "componenta/auth-webauthn": {
       "repository": "componenta/auth-webauthn",
-      "sha": "9799e1c73c5ba0d3b0787cd1fa848e5e43fd4efe",
+      "sha": "bdf50e02db38aa1f162a78bc14b4a3239354ad77",
       "version": "3.0.0"
     },
     "componenta/clock": {
