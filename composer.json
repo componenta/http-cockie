@@ -1,0 +1,38 @@
+{
+    "name": "componenta/http-cookie",
+    "description": "Framework-independent HTTP cookie values, validation and header handling",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.4"
+    },
+    "require-dev": {
+        "pestphp/pest": "^4.0",
+        "phpstan/phpstan": "^2.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "Componenta\\Http\\Cookie\\": "src/"
+        }
+    },
+    "scripts": {
+        "test": "@php vendor/bin/pest --configuration=phpunit.xml.dist",
+        "analyse": "@php vendor/bin/phpstan analyse src --level=max --no-progress",
+        "check": [
+            "@test",
+            "@analyse"
+        ]
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "minimum-stability": "stable",
+    "extra": {
+        "branch-alias": {
+            "dev-main": "1.0.x-dev"
+        }
+    }
+}

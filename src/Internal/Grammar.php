@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Componenta\Http\Cookie\Internal;
+
+use InvalidArgumentException;
+use SensitiveParameter;
+
+/** @internal */
+final class Grammar
+{
+    public static function name(string $name): void
+    {
+        if (preg_match("/\\A[!#$%&'*+.^_\\x60|~0-9A-Za-z-]+\\z/D", $name) !== 1) {
+            throw new InvalidArgumentException('Invalid cookie name.');
+        }
+    }
+
+    public static function wireValue(#[SensitiveParameter] string $value): void
+    {
+        // Quoted values are retained exactly as transmitted. A quote is
+        // permitted only as the surrounding pair, not inside the value.
+        if (preg_match('/\A(?:[\x21\x23-\x2B\x2D-\x3A\x3C-\x5B\x5D-\x7E]*|"[\x21\x23-\x2B\x2D-\x3A\x3C-\x5B\x5D-\x7E]*")\z/D', $value) !== 1) {
+            throw new InvalidArgumentException('Invalid wire cookie value.');
+        }
+    }
+
+    public static function path(?string $path): void
+    {
+        if ($path === null) {
+            return;
+        }
+
+        if ($path === '' || $path[0] !== '/' || str_ends_with($path, ' ')
+            || preg_match('/[\x00-\x1F\x7F-\xFF;]/', $path) === 1) {
+            throw new InvalidArgumentException('Invalid cookie path.');
+        }
+    }
+
+    public static function domain(?string $domain): ?string
+    {
+        if ($domain === null) {
+            return null;
+        }
+
+        // The leading dot is ignored by user agents. Only one is accepted.
+        $domain = strtolower(str_starts_with($domain, '.') ? substr($domain, 1) : $domain);
+        if ($domain === '' || strlen($domain) > 253) {
+            throw new InvalidArgumentException('Invalid cookie domain.');
+        }
+
+        foreach (explode('.', $domain) as $label) {
+            if (preg_match('/\A[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\z/D', $label) !== 1) {
+                throw new InvalidArgumentException('Invalid cookie domain.');
+            }
+        }
+
+        return $domain;
+    }
+
+    public static function headerValue(#[SensitiveParameter] string $header): void
+    {
+        if (preg_match('/[\x00-\x08\x0A-\x1F\x7F]/', $header) === 1) {
+            throw new InvalidArgumentException('Invalid cookie header value.');
+        }
+    }
+
+    private function __construct() {}
+}
