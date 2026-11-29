@@ -46,7 +46,8 @@ final class Grammar
         }
 
         if ($path === '' || $path[0] !== '/' || str_ends_with($path, ' ')
-            || preg_match('/[\x00-\x1F\x7F-\xFF;]/', $path) === 1) {
+            || preg_match('/[\x00-\x1F\x7F-\xFF;]/', $path) === 1
+            || self::possiblyCombined($path)) {
             throw new InvalidArgumentException('Invalid cookie path.');
         }
     }
@@ -70,6 +71,16 @@ final class Grammar
         }
 
         return $domain;
+    }
+
+    /**
+     * A comma followed by another apparent cookie-pair cannot be reliably
+     * distinguished from a folded Set-Cookie field. Expires dates do not
+     * match this pattern.
+     */
+    public static function possiblyCombined(#[SensitiveParameter] string $value): bool
+    {
+        return preg_match("/,[ \t]*[!#$%&'*+.^_\\x60|~0-9A-Za-z-]+[ \t]*=/", $value) === 1;
     }
 
     public static function headerValue(#[SensitiveParameter] string $header): void
