@@ -10,6 +10,9 @@ use SensitiveParameter;
 /** @internal */
 final class Grammar
 {
+    public const int MAX_NAME_VALUE_BYTES = 4096;
+    public const int MAX_ATTRIBUTE_VALUE_BYTES = 1024;
+
     /** @return array{string, string} */
     public static function splitPair(#[SensitiveParameter] string $pair): array
     {
@@ -18,7 +21,9 @@ final class Grammar
             throw new InvalidArgumentException('Invalid cookie pair.');
         }
 
-        return [substr($pair, 0, $separator), substr($pair, $separator + 1)];
+        // RFC 6265bis section 4.1.1 permits BWS around "=". Interpret it
+        // only as SP/HTAB, never as whitespace inside a name or value.
+        return [rtrim(substr($pair, 0, $separator), " \t"), ltrim(substr($pair, $separator + 1), " \t")];
     }
 
     public static function name(string $name): void
@@ -43,8 +48,10 @@ final class Grammar
             return;
         }
 
-        if ($path === '' || $path[0] !== '/' || str_ends_with($path, ' ')
-            || preg_match('/[\x00-\x1F\x7F-\xFF;]/', $path) === 1) {
+        if ($path === '' || $path[0] !== '/' || strlen($path) > self::MAX_ATTRIBUTE_VALUE_BYTES
+            || str_ends_with($path, ' ')
+            || preg_match('/[\x00-\x1F\x7F-\xFF;]/', $path) === 1
+            || self::possiblyCombined($path)) {
             throw new InvalidArgumentException('Invalid cookie path.');
         }
     }
@@ -68,6 +75,16 @@ final class Grammar
         }
 
         return $domain;
+    }
+
+    /**
+     * A comma followed by another apparent cookie-pair cannot be reliably
+     * distinguished from a folded Set-Cookie field. Expires dates do not
+     * match this pattern.
+     */
+    public static function possiblyCombined(#[SensitiveParameter] string $value): bool
+    {
+        return preg_match("/,[ \t]*[!#$%&'*+.^_\\x60|~0-9A-Za-z-]+[ \t]*=/", $value) !== 0;
     }
 
     public static function headerValue(#[SensitiveParameter] string $header): void

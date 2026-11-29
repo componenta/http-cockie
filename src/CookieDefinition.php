@@ -23,6 +23,9 @@ final readonly class CookieDefinition
         public bool $partitioned = false,
     ) {
         Grammar::name($name);
+        if (strlen($name) > Grammar::MAX_NAME_VALUE_BYTES) {
+            throw new InvalidArgumentException('Cookie name exceeds the supported browser size limit.');
+        }
         Grammar::path($path);
         $this->domain = Grammar::domain($domain);
 

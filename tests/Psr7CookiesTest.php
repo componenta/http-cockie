@@ -126,3 +126,45 @@ it('also edits ordinary outbound PSR-7 requests without server parameters', func
         ->and(RequestCookies::remove($updated, 'a')->hasHeader('Cookie'))->toBeFalse()
         ->and($request->hasHeader('Cookie'))->toBeFalse();
 });
+
+
+it('explicitly synchronizes only the requested name across both PSR-7 cookie representations', function (
+    ServerRequestFactoryInterface $requests,
+    ResponseFactoryInterface $responses,
+): void {
+    $original = $requests->createServerRequest('GET', 'https://example.test/')
+        ->withHeader('Cookie', 'sid=old')
+        ->withCookieParams(['sid' => 'stale', 'other' => ['nested']]);
+
+    $updated = RequestCookies::setWithParams($original, CookiePair::fromValue('sid', 'literal%20 +'));
+    expect($updated->getHeader('Cookie'))->toBe(['sid=literal%2520%20%2B'])
+        ->and($updated->getCookieParams())->toBe(['sid' => 'literal%20 +', 'other' => ['nested']])
+        ->and(RequestCookies::readValue($updated, 'sid'))->toBe('literal%20 +')
+        ->and($original->getCookieParams())->toBe(['sid' => 'stale', 'other' => ['nested']])
+        ->and($original->getHeader('Cookie'))->toBe(['sid=old']);
+
+    $removed = RequestCookies::removeWithParams($updated, 'sid');
+    expect($removed->hasHeader('Cookie'))->toBeFalse()
+        ->and($removed->getCookieParams())->toBe(['other' => ['nested']])
+        ->and(RequestCookies::readValue($removed, 'sid'))->toBeNull()
+        ->and(RequestCookies::removeWithParams($removed, 'absent'))->toBe($removed);
+
+    $fallback = $original->withoutHeader('Cookie');
+    expect(RequestCookies::readValue(RequestCookies::removeWithParams($fallback, 'sid'), 'sid'))->toBeNull();
+
+    expect(fn () => RequestCookies::setWithParams($original->withHeader('Cookie', 'broken'), CookiePair::fromValue('sid', 'new')))
+        ->toThrow(InvalidArgumentException::class);
+    expect(fn () => RequestCookies::removeWithParams($original->withHeader('Cookie', 'broken'), 'sid'))
+        ->toThrow(InvalidArgumentException::class);
+})->with('cookie psr7 implementations');
+
+
+it('can enforce unique cookie names across a complete PSR-7 response', function (
+    ServerRequestFactoryInterface $requests,
+    ResponseFactoryInterface $responses,
+): void {
+    $response = $responses->createResponse()->withHeader('Set-Cookie', ['a=one; Path=/', 'A=two; Path=/other']);
+    ResponseCookies::assertUniqueNames($response);
+    expect(fn () => ResponseCookies::assertUniqueNames($response->withAddedHeader('Set-Cookie', 'a=three; Path=/other')))
+        ->toThrow(InvalidArgumentException::class);
+})->with('cookie psr7 implementations');

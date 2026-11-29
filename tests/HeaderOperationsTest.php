@@ -43,3 +43,17 @@ it('edits request pairs explicitly without collapsing unrelated duplicate names'
         ->and(CookieHeader::serialize(CookieHeader::replace($pairs, CookiePair::fromValue('a', 'new value'))))
         ->toBe('b=2; b=3; A=5; a=new%20value');
 });
+
+
+it('validates unique response names independently of explicit scope and case', function (): void {
+    SetCookieHeaders::assertUniqueNames(['a=x; Path=/', 'A=y; Path=/other', '0=zero', '00=other']);
+    SetCookieHeaders::assertUniqueNames([]);
+    expect(fn () => SetCookieHeaders::assertUniqueNames(['a=x; Path=/', 'a=y; Path=/other']))
+        ->toThrow(InvalidArgumentException::class);
+    expect(fn () => SetCookieHeaders::assertUniqueNames(['a=x; Path=/', 'a=y; Path=/; Partitioned']))
+        ->toThrow(InvalidArgumentException::class);
+    expect(fn () => SetCookieHeaders::assertUniqueNames(['other=x, a=y']))
+        ->toThrow(InvalidArgumentException::class);
+    expect(fn () => SetCookieHeaders::assertUniqueNames(['a=x; Path=/; Path=/other']))
+        ->toThrow(InvalidArgumentException::class);
+});
