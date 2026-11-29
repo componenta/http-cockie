@@ -16,6 +16,7 @@ final class Grammar
     /** @return array{string, string} */
     public static function splitPair(#[SensitiveParameter] string $pair): array
     {
+        $pair = trim($pair, " \t");
         $separator = strpos($pair, '=');
         if ($separator === false) {
             throw new InvalidArgumentException('Invalid cookie pair.');
@@ -50,7 +51,7 @@ final class Grammar
 
         if ($path === '' || $path[0] !== '/' || strlen($path) > self::MAX_ATTRIBUTE_VALUE_BYTES
             || str_ends_with($path, ' ')
-            || preg_match('/[\x00-\x1F\x7F-\xFF;]/', $path) === 1
+            || preg_match('/[\x00-\x1F\x7F-\xFF;]/', $path) !== 0
             || self::possiblyCombined($path)) {
             throw new InvalidArgumentException('Invalid cookie path.');
         }
@@ -89,7 +90,7 @@ final class Grammar
 
     public static function headerValue(#[SensitiveParameter] string $header): void
     {
-        if (preg_match('/[\x00-\x08\x0A-\x1F\x7F]/', $header) === 1) {
+        if (preg_match('/[\x00-\x08\x0A-\x1F\x7F]/', $header) !== 0) {
             throw new InvalidArgumentException('Invalid cookie header value.');
         }
     }

@@ -39,7 +39,7 @@ final class CookieHeader
     {
         $parts = [];
         foreach ($pairs as $pair) {
-            $parts[] = $pair->toHeader();
+            $parts[] = self::requirePair($pair)->toHeader();
         }
         return implode('; ', $parts);
     }
@@ -65,6 +65,7 @@ final class CookieHeader
         Grammar::name($name);
         $result = [];
         foreach ($pairs as $pair) {
+            $pair = self::requirePair($pair);
             if ($pair->name !== $name) {
                 $result[] = $pair;
             }
@@ -168,9 +169,18 @@ final class CookieHeader
                 if ($limits !== null && ++$pairs > $limits->maxPairs) {
                     throw new InvalidArgumentException('Cookie pair limit exceeded.');
                 }
-                yield trim($part, " \t");
+                yield $part;
             }
         }
+    }
+
+    private static function requirePair(#[SensitiveParameter] mixed $pair): CookiePair
+    {
+        if (!$pair instanceof CookiePair) {
+            throw new InvalidArgumentException('Expected a CookiePair.');
+        }
+
+        return $pair;
     }
 
     private function __construct() {}

@@ -63,6 +63,10 @@ final class RequestCookies
         $pairs = self::all($request, $limits);
         $remaining = CookieHeader::remove($pairs, $name);
 
+        if ($pairs === [] && $request->hasHeader('Cookie')) {
+            return $request->withoutHeader('Cookie');
+        }
+
         if (count($remaining) === count($pairs)) {
             return $request;
         }
