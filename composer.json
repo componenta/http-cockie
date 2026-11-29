@@ -30,8 +30,8 @@
             "@analyse"
         ],
         "benchmark": "@php vendor/bin/phpbench run --report=aggregate",
-        "coverage": "@php vendor/bin/pest --coverage --min=90",
-        "mutation": "@php vendor/bin/pest --mutate --everything --parallel --min=80"
+        "coverage": "@php vendor/bin/pest --coverage --min=95",
+        "mutation": "@php vendor/bin/pest --mutate --everything --parallel --min=85"
     },
     "config": {
         "sort-packages": true,
