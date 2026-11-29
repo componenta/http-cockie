@@ -99,3 +99,7 @@ Matching and retrieval use the core scope classifier, not a full browser Set-Coo
 composer install
 composer check
 ```
+
+## Quality checks
+
+`composer check` runs the behavioral tests and maximum-level static analysis. With Xdebug coverage enabled, `composer coverage` enforces 95% line coverage and `composer mutation` enforces a 90% mutation score across the source. CI also checks dependency advisories, PSR-7 1.0.1 and 2.x compatibility, architectural boundaries and randomized test order. Non-string members of Cookie/Set-Cookie field collections are rejected with InvalidArgumentException without implicit casting.

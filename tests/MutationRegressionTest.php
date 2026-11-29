@@ -134,3 +134,12 @@ it('redacts only secret values while retaining diagnostic metadata', function ()
     expect($cookie->__debugInfo())->toBe(['definition' => $definition, 'value' => '[redacted]', 'expiresAt' => 60, 'maxAge' => 30])
         ->and((new CookiePair('sid', 'secret'))->__debugInfo())->toBe(['name' => 'sid', 'value' => '[redacted]']);
 });
+
+
+it('allows a lifetime spanning the complete supported timestamp range', function (): void {
+    $definition = new CookieDefinition('sid');
+    $cookie = $definition->createForLifetime('v', 265047774399, -11644473600);
+    expect($cookie->expiresAt)->toBe(253402300799)
+        ->and($cookie->maxAge)->toBe(265047774399)
+        ->and($cookie->toHeader())->toContain('Expires=Fri, 31 Dec 9999 23:59:59 GMT; Max-Age=265047774399');
+});
