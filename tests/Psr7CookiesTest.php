@@ -201,3 +201,41 @@ it('preserves the authoritative cookie representation across logical edits', fun
     expect(fn () => ServerRequestCookies::set($original, 'bad name', 'x'))->toThrow(InvalidArgumentException::class)
         ->and(fn () => ServerRequestCookies::remove($original, 'bad name'))->toThrow(InvalidArgumentException::class);
 })->with('cookie psr7 implementations');
+
+
+it('changes a referenced cookie slot without modifying the original request or its aliases', function (
+    ServerRequestFactoryInterface $requests,
+    ResponseFactoryInterface $responses,
+): void {
+    foreach ([false, true] as $wire) {
+        $value = 'old';
+        $request = $requests->createServerRequest('GET', 'https://example.test/')
+            ->withCookieParams(['first' => 'a', 'sid' => &$value, 'alias' => &$value, 'last' => 'z']);
+        if ($wire) {
+            $request = $request->withHeader('Cookie', 'sid=old');
+        }
+
+        $updated = ServerRequestCookies::set($request, 'sid', 'new +');
+        expect($value)->toBe('old')
+            ->and($request->getCookieParams())->toBe(['first' => 'a', 'sid' => 'old', 'alias' => 'old', 'last' => 'z'])
+            ->and($updated->getCookieParams())->toBe(['first' => 'a', 'sid' => 'new +', 'alias' => 'old', 'last' => 'z'])
+            ->and(ServerRequestCookies::get($updated, 'sid'))->toBe('new +')
+            ->and($request->getHeader('Cookie'))->toBe($wire ? ['sid=old'] : [])
+            ->and($updated->getHeader('Cookie'))->toBe($wire ? ['sid=new%20%2B'] : []);
+        $removed = ServerRequestCookies::remove($updated, 'sid');
+        expect($removed->getCookieParams())->toBe(['first' => 'a', 'alias' => 'old', 'last' => 'z'])
+            ->and($updated->getCookieParams()['sid'])->toBe('new +');
+    }
+})->with('cookie psr7 implementations');
+
+it('retains numeric cookie names and their original parameter keys during replacement', function (
+    ServerRequestFactoryInterface $requests,
+    ResponseFactoryInterface $responses,
+): void {
+    $request = $requests->createServerRequest('GET', 'https://example.test/')
+        ->withCookieParams([7 => 'old', 42 => 'other', '07' => 'distinct']);
+    $updated = ServerRequestCookies::set($request, '7', 'new');
+    expect($updated->getCookieParams())->toBe([7 => 'new', 42 => 'other', '07' => 'distinct'])
+        ->and(ServerRequestCookies::get($updated, '07'))->toBe('distinct')
+        ->and(ServerRequestCookies::remove($updated, '7')->getCookieParams())->toBe([42 => 'other', '07' => 'distinct']);
+})->with('cookie psr7 implementations');
