@@ -34,3 +34,11 @@ The workflow is manual to avoid automatic matrix consumption of CI minutes.
 Select a single consumer/PHP version, or all/both for the full matrix. The
 existing native CSRF SAPI test is retained. A prepared graph or passing
 runner unit test alone does not establish that the real integration suite passed.
+
+Verification reconstructs the dependency graph from the pinned Git manifests,
+not from the generated source lock alone. It rejects changed tracked source
+files and unexpected untracked files, even if HEAD has not changed. Only the
+selected root's generated Composer manifest (checked against the expected
+transformation), Composer lock and vendor installation are permitted. Run
+verification immediately after installation, before generating test artifacts.
+The runner integrity tests use real temporary Git repositories.

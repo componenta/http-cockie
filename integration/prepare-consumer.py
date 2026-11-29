@@ -75,7 +75,14 @@ def prepare(workspace, consumer, pins):
 
     manifests = collect_graph(consumer, pins, fetch)
     root = package_path(workspace, consumer)
-    manifest = manifests[consumer]
+    manifest = prepared_manifest(workspace, consumer, pins, manifests)
+    (root / 'composer.json').write_text(json.dumps(manifest, indent=4) + '\n', encoding='utf-8')
+    (workspace / 'source-lock.json').write_text(json.dumps({name: pins[name] for name in sorted(manifests)}, indent=4) + '\n', encoding='utf-8')
+    print(root)
+
+
+def prepared_manifest(workspace, consumer, pins, manifests):
+    manifest = dict(manifests[consumer])
     manifest['repositories'] = [
         {'type': 'path', 'url': str(package_path(workspace, name)),
          'options': {'symlink': True, 'versions': {name: pins[name]['version']}}}
@@ -84,21 +91,33 @@ def prepare(workspace, consumer, pins):
         {'type': 'composer', 'url': 'https://repo.packagist.org', 'exclude': ['componenta/*']},
         {'packagist.org': False},
     ]
-    # Prevent inherited project overrides from changing the paths being verified.
-    manifest.setdefault('config', {}).update({'vendor-dir': 'vendor', 'bin-dir': 'vendor/bin'})
-    (root / 'composer.json').write_text(json.dumps(manifest, indent=4) + '\n', encoding='utf-8')
-    (workspace / 'source-lock.json').write_text(json.dumps({name: pins[name] for name in sorted(manifests)}, indent=4) + '\n', encoding='utf-8')
-    print(root)
+    manifest['config'] = {**manifest.get('config', {}), 'vendor-dir': 'vendor', 'bin-dir': 'vendor/bin'}
+    return manifest
 
 
 def verify(workspace, consumer, pins):
     root = package_path(workspace, consumer)
-    expected = read_json(workspace / 'source-lock.json')
-    if consumer not in expected:
-        raise RuntimeError('Missing consumer in source lock')
-    for name, pin in expected.items():
-        if pins.get(name) != pin or git(package_path(workspace, name), 'rev-parse', 'HEAD') != pin['sha']:
+    def read_pinned_manifest(name, pin):
+        directory = package_path(workspace, name)
+        if git(directory, 'rev-parse', 'HEAD') != pin['sha']:
             raise RuntimeError(f'Source revision changed: {name}')
+        changed = set(git(directory, 'diff', '--no-ext-diff', '--name-only', '-z', 'HEAD', '--').split('\0')) - {''}
+        if name == consumer:
+            changed -= {'composer.json', 'composer.lock'}
+        if changed:
+            raise RuntimeError(f'Source files changed: {name}')
+        excludes = ['--exclude=vendor/', '--exclude=composer.lock'] if name == consumer else []
+        untracked = git(directory, 'ls-files', '--others', '-z', *excludes)
+        if untracked:
+            raise RuntimeError(f'Unexpected untracked files: {name}')
+        return json.loads(git(directory, 'show', 'HEAD:composer.json'))
+
+    manifests = collect_graph(consumer, pins, read_pinned_manifest)
+    expected = {name: pins[name] for name in manifests}
+    if read_json(workspace / 'source-lock.json') != expected:
+        raise RuntimeError('Source lock differs from pinned dependency graph')
+    if read_json(root / 'composer.json') != prepared_manifest(workspace, consumer, pins, manifests):
+        raise RuntimeError('Prepared manifest differs from pinned requirements')
     lock = read_json(root / 'composer.lock')
     installed = set()
     for package in lock['packages'] + lock.get('packages-dev', []):
