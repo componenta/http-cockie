@@ -19,7 +19,7 @@ final readonly class CookiePair
         Grammar::wireValue($value);
     }
 
-    public static function fromEncodedValue(string $name, #[SensitiveParameter] string $value): self
+    public static function fromValue(string $name, #[SensitiveParameter] string $value): self
     {
         return new self($name, rawurlencode($value));
     }

@@ -1,6 +1,6 @@
 # Componenta HTTP Cookie
 
-Framework-independent HTTP cookies for PHP 8.4+. No runtime dependencies, global state, PSR-7 or native SAPI calls.
+Framework-independent HTTP cookies for 64-bit PHP 8.4+. No runtime dependencies, global state, PSR-7 or native SAPI calls.
 
 ```bash
 composer require componenta/http-cookie
@@ -12,7 +12,7 @@ composer require componenta/http-cookie
 |---|---|
 | `CookieDefinition` | Immutable name, path, domain, security flags and SameSite policy. Defaults: host-only, Path=/, Secure, HttpOnly, SameSite=Lax. |
 | `Cookie` | Immutable outgoing cookie with explicit wire value and optional Expires/Max-Age; `toHeader(): string` returns one Set-Cookie field value. |
-| `CookiePair` | Name and exact wire value. `decodedValue(): string` explicitly percent-decodes (not form decoding). |
+| `CookiePair` | Name and exact wire value. `fromValue()` encodes a logical value; `decodedValue(): string` explicitly percent-decodes (not form decoding). |
 | `CookieHeader` | Strict request field parsing/serialization; ordered duplicate names retained. `unique()` rejects duplicate names. |
 | `SetCookieHeaders` | Replaces matching explicit name/domain/path/partitioned scope in an array of individual fields. |
 | `SameSite` | Strict, Lax, None; case-insensitive `fromString()`. |
@@ -21,7 +21,7 @@ composer require componenta/http-cookie
 
 `CookieHeader::parse(string $header): array` returns a list of pairs, including duplicates. `CookieHeader::unique(string $header, string $name): ?CookiePair` rejects ambiguity. Header parsing is strict; invalid syntax raises InvalidArgumentException. Names are case-sensitive, security prefixes are checked case-insensitively. Values may contain binary data only via encoding.
 
-`SetCookieHeaders::replace(array $headers, Cookie $cookie): array` preserves unrelated/malformed fields, does not combine fields with commas, and distinguishes absent Domain/Path from explicit values. No browser origin, public suffix or default path inference. Unknown attributes on unrelated existing fields are preserved. This is a server-side helper, not a browser cookie jar. Origin/HTTPS, public suffix checks, partition key context, authentication, CSRF and delivery remain the caller's responsibility.
+`SetCookieHeaders::replace(array $headers, Cookie $cookie): array` preserves unrelated/malformed fields, does not combine fields with commas (possibly combined fields are preserved), and distinguishes absent Domain/Path from explicit values. No browser origin, public suffix or default path inference. Unknown attributes on unrelated existing fields are preserved. This is a server-side helper, not a browser cookie jar. Origin/HTTPS, public suffix checks, partition key context, authentication, CSRF and delivery remain the caller's responsibility.
 
 References: [RFC 6265](https://www.rfc-editor.org/rfc/rfc6265.html), [6265bis draft](https://datatracker.ietf.org/doc/html/draft-ietf-httpbis-rfc6265bis), [Set-Cookie](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie).
 

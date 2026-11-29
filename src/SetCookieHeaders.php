@@ -37,6 +37,14 @@ final class SetCookieHeaders
     {
         try {
             Grammar::headerValue($header);
+
+            // A combined field may contain an unrelated cookie after a comma.
+            // Expires dates also contain a comma; do not split on commas or
+            // replace a field that could contain another cookie-pair.
+            if (preg_match("/,[ \t]*[!#$%&'*+.^_\\x60|~0-9A-Za-z-]+[ \t]*=/", $header) === 1) {
+                return null;
+            }
+
             $parts = explode(';', $header);
             $pair = CookiePair::parse(trim($parts[0], " \t"));
             $domain = $path = null;

@@ -122,3 +122,23 @@ it('redacts credentials in debug dumps', function (): void {
     expect(print_r($pair, true))->not->toContain('SECRET')
         ->and(print_r($cookie, true))->not->toContain('SECRET');
 });
+
+
+it('does not erase a possibly combined Set-Cookie field containing another cookie', function (): void {
+    $definition = new CookieDefinition('sid');
+    $combined = [
+        'sid=old; Path=/; Secure, other=value',
+        'sid=old; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT, other=value',
+        'sid=old; Path=/; extension=x,another=value',
+    ];
+    $valid = 'sid=old; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT';
+    expect(SetCookieHeaders::replace([...$combined, $valid], $definition->create('new')))
+        ->toBe([...$combined, $definition->create('new')->toHeader()]);
+});
+
+it('creates a wire pair from logical bytes without double decoding', function (): void {
+    $pair = CookiePair::fromValue('name', 'a+b c%');
+    expect($pair->value)->toBe('a%2Bb%20c%25')
+        ->and($pair->decodedValue())->toBe('a+b c%')
+        ->and(CookieHeader::serialize([$pair]))->toBe('name=a%2Bb%20c%25');
+});
