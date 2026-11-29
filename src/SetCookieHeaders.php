@@ -47,6 +47,24 @@ final class SetCookieHeaders
     }
 
     /**
+     * Return one raw field for the explicit scope, or null if absent.
+     * Repeated matching scopes are rejected; ambiguous fields are not matched.
+     *
+     * @param array<array-key, string> $headers
+     */
+    public static function unique(
+        #[SensitiveParameter] array $headers,
+        CookieDefinition $definition,
+    ): ?string {
+        $fields = self::matching($headers, $definition);
+        if (count($fields) > 1) {
+            throw new InvalidArgumentException('Duplicate Set-Cookie scope.');
+        }
+
+        return $fields[0] ?? null;
+    }
+
+    /**
      * Remove pending fields of the explicit scope; this does not expire a
      * cookie in a browser. To expire, replace using definition->expire().
      *

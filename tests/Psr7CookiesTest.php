@@ -7,6 +7,7 @@ use Componenta\Http\Cookie\CookieHeaderLimits;
 use Componenta\Http\Cookie\CookiePair;
 use Componenta\Http\Cookie\Psr7\RequestCookies;
 use Componenta\Http\Cookie\Psr7\ResponseCookies;
+use Componenta\Http\Cookie\Psr7\ServerRequestCookies;
 use GuzzleHttp\Psr7\HttpFactory as GuzzleFactory;
 use Laminas\Diactoros\ResponseFactory as DiactorosResponseFactory;
 use Laminas\Diactoros\ServerRequestFactory as DiactorosRequestFactory;
@@ -31,9 +32,9 @@ it('preserves separate request fields and unrelated duplicates without touching 
         ->withHeader('Cookie', ['sid=a%2Bb', 'other=one; other=two; SID=case'])
         ->withCookieParams(['sid' => 'stale', 'nested' => ['x']]);
     expect(RequestCookies::get($request, 'sid')?->value)->toBe('a%2Bb')
-        ->and(RequestCookies::readValue($request, 'sid'))->toBe('a+b')
+        ->and(ServerRequestCookies::get($request, 'sid'))->toBe('a+b')
         ->and(count(RequestCookies::all($request)))->toBe(4)
-        ->and(RequestCookies::readValue($request, 'nested'))->toBeNull();
+        ->and(ServerRequestCookies::get($request, 'nested'))->toBeNull();
 
     $changed = RequestCookies::set($request, CookiePair::fromValue('sid', 'new +'));
     expect($changed->getHeader('Cookie'))->toBe(['other=one; other=two; SID=case; sid=new%20%2B'])
@@ -46,7 +47,7 @@ it('preserves separate request fields and unrelated duplicates without touching 
     $removed = RequestCookies::remove(RequestCookies::remove($removed, 'SID'), 'sid');
     expect($removed->hasHeader('Cookie'))->toBeFalse()
         ->and(RequestCookies::get($removed, 'sid'))->toBeNull()
-        ->and(RequestCookies::readValue($removed, 'sid'))->toBe('stale');
+        ->and(ServerRequestCookies::get($removed, 'sid'))->toBe('stale');
 })->with('cookie psr7 implementations');
 
 it('reads parsed parameters only without wire fields and rejects ambiguous or malformed input', function (
@@ -56,12 +57,12 @@ it('reads parsed parameters only without wire fields and rejects ambiguous or ma
     $request = $requests->createServerRequest('GET', 'https://example.test/')
         ->withCookieParams(['sid' => 'a%20+b', 'bad' => ['x']]);
     expect(RequestCookies::get($request, 'sid'))->toBeNull()
-        ->and(RequestCookies::readValue($request, 'sid'))->toBe('a%20+b')
-        ->and(RequestCookies::readValue($request->withHeader('Cookie', 'other=x'), 'sid'))->toBeNull();
-    expect(fn () => RequestCookies::readValue($request, 'bad'))->toThrow(InvalidArgumentException::class);
+        ->and(ServerRequestCookies::get($request, 'sid'))->toBe('a%20+b')
+        ->and(ServerRequestCookies::get($request->withHeader('Cookie', 'other=x'), 'sid'))->toBeNull();
+    expect(fn () => ServerRequestCookies::get($request, 'bad'))->toThrow(InvalidArgumentException::class);
     expect(fn () => RequestCookies::get($request->withHeader('Cookie', ['sid=1', 'sid=2']), 'sid'))
         ->toThrow(InvalidArgumentException::class);
-    expect(fn () => RequestCookies::readValue($request->withHeader('Cookie', ['sid=1', 'broken']), 'sid'))
+    expect(fn () => ServerRequestCookies::get($request->withHeader('Cookie', ['sid=1', 'broken']), 'sid'))
         ->toThrow(InvalidArgumentException::class);
     expect(fn () => RequestCookies::set($request->withHeader('Cookie', 'a=1'), CookiePair::fromValue('b', '2'), new CookieHeaderLimits(maxPairs: 1)))
         ->toThrow(InvalidArgumentException::class);
@@ -136,25 +137,25 @@ it('explicitly synchronizes only the requested name across both PSR-7 cookie rep
         ->withHeader('Cookie', 'sid=old')
         ->withCookieParams(['sid' => 'stale', 'other' => ['nested']]);
 
-    $updated = RequestCookies::setWithParams($original, CookiePair::fromValue('sid', 'literal%20 +'));
+    $updated = ServerRequestCookies::set($original, 'sid', 'literal%20 +');
     expect($updated->getHeader('Cookie'))->toBe(['sid=literal%2520%20%2B'])
         ->and($updated->getCookieParams())->toBe(['sid' => 'literal%20 +', 'other' => ['nested']])
-        ->and(RequestCookies::readValue($updated, 'sid'))->toBe('literal%20 +')
+        ->and(ServerRequestCookies::get($updated, 'sid'))->toBe('literal%20 +')
         ->and($original->getCookieParams())->toBe(['sid' => 'stale', 'other' => ['nested']])
         ->and($original->getHeader('Cookie'))->toBe(['sid=old']);
 
-    $removed = RequestCookies::removeWithParams($updated, 'sid');
-    expect($removed->hasHeader('Cookie'))->toBeFalse()
+    $removed = ServerRequestCookies::remove($updated, 'sid');
+    expect($removed->getHeader('Cookie'))->toBe([''])
         ->and($removed->getCookieParams())->toBe(['other' => ['nested']])
-        ->and(RequestCookies::readValue($removed, 'sid'))->toBeNull()
-        ->and(RequestCookies::removeWithParams($removed, 'absent'))->toBe($removed);
+        ->and(ServerRequestCookies::get($removed, 'sid'))->toBeNull()
+        ->and(ServerRequestCookies::remove($removed, 'absent'))->toBe($removed);
 
     $fallback = $original->withoutHeader('Cookie');
-    expect(RequestCookies::readValue(RequestCookies::removeWithParams($fallback, 'sid'), 'sid'))->toBeNull();
+    expect(ServerRequestCookies::get(ServerRequestCookies::remove($fallback, 'sid'), 'sid'))->toBeNull();
 
-    expect(fn () => RequestCookies::setWithParams($original->withHeader('Cookie', 'broken'), CookiePair::fromValue('sid', 'new')))
+    expect(fn () => ServerRequestCookies::set($original->withHeader('Cookie', 'broken'), 'sid', 'new'))
         ->toThrow(InvalidArgumentException::class);
-    expect(fn () => RequestCookies::removeWithParams($original->withHeader('Cookie', 'broken'), 'sid'))
+    expect(fn () => ServerRequestCookies::remove($original->withHeader('Cookie', 'broken'), 'sid'))
         ->toThrow(InvalidArgumentException::class);
 })->with('cookie psr7 implementations');
 
@@ -167,4 +168,36 @@ it('can enforce unique cookie names across a complete PSR-7 response', function 
     ResponseCookies::assertUniqueNames($response);
     expect(fn () => ResponseCookies::assertUniqueNames($response->withAddedHeader('Set-Cookie', 'a=three; Path=/other')))
         ->toThrow(InvalidArgumentException::class);
+})->with('cookie psr7 implementations');
+
+
+it('preserves the authoritative cookie representation across logical edits', function (
+    ServerRequestFactoryInterface $requests,
+    ResponseFactoryInterface $responses,
+): void {
+    $original = $requests->createServerRequest('GET', 'https://example.test/')
+        ->withCookieParams(['sid' => 'old', 'other' => 'untouched', 'nested' => ['x']]);
+    $changed = ServerRequestCookies::set($original, 'sid', '%20+');
+    expect($changed->hasHeader('Cookie'))->toBeFalse()
+        ->and(ServerRequestCookies::get($changed, 'sid'))->toBe('%20+')
+        ->and(ServerRequestCookies::get($changed, 'other'))->toBe('untouched')
+        ->and($original->getCookieParams()['sid'])->toBe('old')
+        ->and(ServerRequestCookies::set($changed, 'sid', '%20+'))->toBe($changed);
+    $removed = ServerRequestCookies::remove($changed, 'sid');
+    expect($removed->hasHeader('Cookie'))->toBeFalse()
+        ->and(ServerRequestCookies::get($removed, 'sid'))->toBeNull()
+        ->and(ServerRequestCookies::get($removed, 'other'))->toBe('untouched');
+
+    $wire = $original->withHeader('Cookie', 'sid=wire');
+    $removedWire = ServerRequestCookies::remove($wire, 'sid');
+    expect($removedWire->getHeader('Cookie'))->toBe([''])
+        ->and(ServerRequestCookies::get($removedWire, 'sid'))->toBeNull()
+        ->and(ServerRequestCookies::get($removedWire, 'other'))->toBeNull()
+        ->and($removedWire->getCookieParams()['other'])->toBe('untouched');
+    $restored = ServerRequestCookies::set($removedWire, 'sid', 'new +');
+    expect($restored->getHeader('Cookie'))->toBe(['sid=new%20%2B'])
+        ->and(ServerRequestCookies::get($restored, 'sid'))->toBe('new +')
+        ->and(ServerRequestCookies::get($restored, 'other'))->toBeNull();
+    expect(fn () => ServerRequestCookies::set($original, 'bad name', 'x'))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => ServerRequestCookies::remove($original, 'bad name'))->toThrow(InvalidArgumentException::class);
 })->with('cookie psr7 implementations');

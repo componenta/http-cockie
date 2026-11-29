@@ -22,10 +22,10 @@ final readonly class CookieDefinition
         public ?SameSite $sameSite = SameSite::Lax,
         public bool $partitioned = false,
     ) {
-        Grammar::name($name);
         if (strlen($name) > Grammar::MAX_NAME_VALUE_BYTES) {
             throw new InvalidArgumentException('Cookie name exceeds the supported browser size limit.');
         }
+        Grammar::name($name);
         Grammar::path($path);
         $this->domain = Grammar::domain($domain);
 
@@ -107,6 +107,9 @@ final readonly class CookieDefinition
         ?int $expiresAt = null,
         ?int $maxAge = null,
     ): Cookie {
+        // Encoding cannot shorten the input. Reject oversized logical data
+        // before allocating its potentially much larger wire representation.
+        Grammar::outgoingValueSize($this->name, $value);
         return new Cookie($this, rawurlencode($value), $expiresAt, $maxAge);
     }
 

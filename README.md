@@ -38,29 +38,36 @@ All read/parse methods accept an optional `CookieHeaderLimits` (defaults when su
 
 `SetCookieHeaders::replace(array $headers, Cookie $cookie): array` preserves unrelated/malformed fields that are safe as HTTP field values (control characters are rejected), does not combine fields with commas (possibly combined fields are preserved), and distinguishes absent Domain/Path from explicit values. No browser origin, public suffix or default path inference. Unknown attributes on unrelated existing fields are preserved. This is a scope-aware server-side helper, not a browser cookie jar. Preserving other scopes is intentional; callers must still avoid producing multiple same-name cookies when constructing a response (RFC 6265, §4.1.1). Origin/HTTPS, public suffix checks, partition key context, authentication, CSRF and delivery remain the caller's responsibility.
 
-Use `matching(array $headers, CookieDefinition $definition): array` to retrieve raw matching fields and `remove(array $headers, CookieDefinition $definition): array` to remove staged fields. Neither is a browser-side deletion; issue `definition->expire()` instead. For credentials with one exclusive name, `replaceExclusive(array $headers, Cookie $cookie): array` rejects unclassifiable fields and same-name conflicting scopes; it preserves unrelated classifiable fields. This conservative mode is intentionally stricter than ordinary scoped replacement. `assertUniqueNames(array $headers): void` checks that all fields are classifiable and have distinct case-sensitive names, irrespective of scope. It is not a full attribute validator; use generated `Cookie` objects for known-valid output. Ordinary scoped operations preserve existing ambiguous fields, so call the assertion before emitting a response if enforcing the stricter profile.
+Use `matching(array $headers, CookieDefinition $definition): array` to retrieve raw matching fields, `unique(array $headers, CookieDefinition $definition): ?string` to retrieve one field (rejecting duplicate matching scopes), and `remove(array $headers, CookieDefinition $definition): array` to remove staged fields. Neither is a browser-side deletion; issue `definition->expire()` instead. For credentials with one exclusive name, `replaceExclusive(array $headers, Cookie $cookie): array` rejects unclassifiable fields and same-name conflicting scopes; it preserves unrelated classifiable fields. This conservative mode is intentionally stricter than ordinary scoped replacement. `assertUniqueNames(array $headers): void` checks that all fields are classifiable and have distinct case-sensitive names, irrespective of scope. It is not a full attribute validator; use generated `Cookie` objects for known-valid output. Ordinary scoped operations preserve existing ambiguous fields, so call the assertion before emitting a response if enforcing the stricter profile.
 
 `SensitiveParameter` and redacted debug dumps are not encryption: serialization, JSON encoding, reflection, direct property access and ordinary application logging can reveal values.
 
 ## PSR-7 integration
 
-The same package includes `Componenta\Http\Cookie\Psr7\RequestCookies` and `ResponseCookies`. Both are stateless helpers. No concrete PSR-7 implementation is required at runtime.
+The PSR-7 integration is split by responsibility under `Componenta\Http\Cookie\Psr7`. All helpers are stateless and return immutable messages; no concrete implementation is required at runtime.
 
-### RequestCookies
+### RequestCookies — wire fields
 
 | Method | Contract |
 |---|---|
 | `all(RequestInterface $request, ?CookieHeaderLimits $limits = null): array` | All wire pairs, including duplicates, in field order. |
-| `get(RequestInterface $request, string $name, ?CookieHeaderLimits $limits = null): ?CookiePair` | Unique wire pair; throws InvalidArgumentException for malformed fields or duplicate matching names. |
-| `readValue(ServerRequestInterface $request, string $name, ?CookieHeaderLimits $limits = null): ?string` | Decodes the unique wire value once; only if there are no original field values, reads an already parsed string parameter without decoding. |
-| `set(RequestInterface $request, CookiePair $pair, ?CookieHeaderLimits $limits = null): RequestInterface` | Returns a request with all matching wire pairs replaced by one; unrelated duplicates survive. |
-| `remove(RequestInterface $request, string $name, ?CookieHeaderLimits $limits = null): RequestInterface` | Removes matching wire pairs; removes the field when the last pair is removed. |
-| `setWithParams(ServerRequestInterface $request, CookiePair $pair, ?CookieHeaderLimits $limits = null): ServerRequestInterface` | Updates the wire pair and its decoded parameter. |
-| `removeWithParams(ServerRequestInterface $request, string $name, ?CookieHeaderLimits $limits = null): ServerRequestInterface` | Removes the name from both representations, preventing fallback to a removed value. |
+| `get(RequestInterface $request, string $name, ?CookieHeaderLimits $limits = null): ?CookiePair` | Unique wire pair; rejects malformed fields and duplicate matching names. |
+| `set(RequestInterface $request, CookiePair $pair, ?CookieHeaderLimits $limits = null): RequestInterface` | Replaces all matching wire pairs with one; preserves unrelated duplicates. |
+| `remove(RequestInterface $request, string $name, ?CookieHeaderLimits $limits = null): RequestInterface` | Removes matching wire pairs; removes the field when the last pair is removed. Missing names are a no-op. |
 
-Mutation never changes the original request. Changed wire pairs are serialized into a single Cookie field. Limits apply to the input and any resulting field.
+These operations work on any PSR-7 request, including an outbound client request. They do not read or change `getCookieParams()`. When modified, wire pairs are serialized into a single field. Limits apply to the input and resulting wire fields.
 
-**Two independent representations:** `all()`, `get()`, `set()` and `remove()` operate exclusively on wire fields; they do not modify `getCookieParams()`. If a server request has separately supplied parameters, removing the last wire field makes them eligible for the explicit fallback in `readValue()`. Use `setWithParams()` or `removeWithParams()` to deliberately update both representations for the specified name; other parsed entries are not synthesized into wire pairs. Alternatively call `withCookieParams()` explicitly. For wire-only reads use `get()?->decodedValue()`. Never use the parsed fallback to resolve malformed or duplicate wire credentials.
+### ServerRequestCookies — logical incoming values
+
+| Method | Contract |
+|---|---|
+| `get(ServerRequestInterface $request, string $name, ?CookieHeaderLimits $limits = null): ?string` | Reads a unique, percent-decoded wire value if a Cookie field is present; otherwise reads an already decoded string parameter. |
+| `set(ServerRequestInterface $request, string $name, string $value, ?CookieHeaderLimits $limits = null): ServerRequestInterface` | Sets a logical value in the authoritative representation. If wire fields exist, updates the pair and its parsed counterpart; otherwise changes only the parsed map. |
+| `remove(ServerRequestInterface $request, string $name, ?CookieHeaderLimits $limits = null): ServerRequestInterface` | Removes the requested name from both representations, without exposing stale parameters. |
+
+**Authority is preserved across edits.** An incoming request with an original Cookie field continues to use that field even if its last pair is removed: an explicit empty field is retained as an in-memory representation of zero wire cookies. Other parsed parameters remain untouched but are not used as fallback in this case. A request with only parsed parameters remains in that representation; setting a cookie does not create a header that masks unrelated parameters. No wire pairs are synthesized from unrelated parsed parameters.
+
+Use `RequestCookies` for outbound header editing; `ServerRequestCookies` is intended for server-side request processing, not reconstructing an outbound Cookie header. Wire limits do not limit already materialized parameters. Neither adapter falls back to the parsed map after a malformed field or ambiguous wire lookup. Parameter values are never percent-decoded a second time.
 
 ### ResponseCookies
 
@@ -83,7 +90,7 @@ Matching and retrieval use the core scope classifier, not a full browser Set-Coo
 - [RFC 6265](https://www.rfc-editor.org/rfc/rfc6265.html) §§4.1–4.2: server-side syntax, explicit attributes, dates, scope and Cookie pairs; §4.1.1 recommends unique names in a response. The current [6265bis draft](https://datatracker.ietf.org/doc/draft-ietf-httpbis-rfc6265bis/) tightens that recommendation and introduces SameSite and prefix rules. As of 2026-11-29 the draft is in the RFC Editor queue; the editorial text numbered 10025 is not treated as a published replacement.
 - [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html) §§5.3, 5.5, 5.6.2–5.6.3, 5.6.7: preserve separate Set-Cookie fields, reject control bytes, use token names, canonical serialization and IMF-fixdate.
 - [RFC 9113 §8.2.3](https://www.rfc-editor.org/rfc/rfc9113.html#section-8.2.3) and [RFC 9114 §4.2.1](https://www.rfc-editor.org/rfc/rfc9114.html#section-4.2.1): consume separate Cookie fields in order; never comma-fold them.
-- [PSR-7](https://www.php-fig.org/psr/psr-7/): immutable request/response operations and separate cookie parameters; both representations are synchronized only on explicit request.
+- [PSR-7](https://www.php-fig.org/psr/psr-7/): immutable request/response operations and separate cookie parameters; the logical server adapter preserves the authoritative source and changes the corresponding parameter when editing a wire pair.
 - The strict producer profile uses nonempty token names and ASCII cookie-octets (quoted values are preserved). Percent encoding is an explicit application convention, not an RFC requirement. `Max-Age=0` is deliberately retained for interoperable deletion: the producer ABNF specifies positive digits, but RFC 6265 §5.2.2 and 6265bis §5.6.2 define immediate expiry for zero/negative ages. `expire()` also sends an Expires date in the past. Negative Max-Age is not generated.
 - Partitioned and `__Http-` / `__Host-Http-` are additional browser extensions, not requirements of published RFC 6265. Their local security constraints are enforced. Browser origin and public-suffix validation, cookie matching, eviction, partition storage and expiry caps (including the draft's recommended 400 days) are user-agent concerns. This package does not claim to implement a browser cookie jar; server-side applications must enforce their own credential expiry and cache policy.
 
