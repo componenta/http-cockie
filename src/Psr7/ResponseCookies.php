@@ -82,5 +82,11 @@ final class ResponseCookies
         SetCookieHeaders::assertUniqueNames(self::all($response));
     }
 
+    /** Reject an already staged name or an unclassifiable field. */
+    public static function assertNameAbsent(#[SensitiveParameter] ResponseInterface $response, string $name): void
+    {
+        SetCookieHeaders::assertNameAbsent(self::all($response), $name);
+    }
+
     private function __construct() {}
 }
