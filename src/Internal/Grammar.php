@@ -10,6 +10,9 @@ use SensitiveParameter;
 /** @internal */
 final class Grammar
 {
+    public const int MAX_NAME_VALUE_BYTES = 4096;
+    public const int MAX_ATTRIBUTE_VALUE_BYTES = 1024;
+
     /** @return array{string, string} */
     public static function splitPair(#[SensitiveParameter] string $pair): array
     {
@@ -45,7 +48,8 @@ final class Grammar
             return;
         }
 
-        if ($path === '' || $path[0] !== '/' || str_ends_with($path, ' ')
+        if ($path === '' || $path[0] !== '/' || strlen($path) > self::MAX_ATTRIBUTE_VALUE_BYTES
+            || str_ends_with($path, ' ')
             || preg_match('/[\x00-\x1F\x7F-\xFF;]/', $path) === 1
             || self::possiblyCombined($path)) {
             throw new InvalidArgumentException('Invalid cookie path.');
