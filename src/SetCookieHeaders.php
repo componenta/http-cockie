@@ -100,6 +100,31 @@ final class SetCookieHeaders
         return $result;
     }
 
+    /**
+     * Check the complete response for classifiable, separate Set-Cookie fields
+     * with unique names, regardless of scope (RFC 6265 §4.1.1 recommendation;
+     * RFC 6265bis §4.1.1 requirement). This is not a full user-agent parser or
+     * a validator of all attribute semantics.
+     *
+     * @param array<array-key, string> $headers
+     */
+    public static function assertUniqueNames(#[SensitiveParameter] array $headers): void
+    {
+        $seen = [];
+        foreach ($headers as $header) {
+            Grammar::headerValue($header);
+            $scope = self::scope($header);
+            if ($scope === null) {
+                throw new InvalidArgumentException('Ambiguous Set-Cookie field.');
+            }
+            if (isset($seen[$scope[0]])) {
+                throw new InvalidArgumentException('Duplicate Set-Cookie name.');
+            }
+
+            $seen[$scope[0]] = true;
+        }
+    }
+
     /** @return array{string, ?string, ?string, bool} */
     private static function definitionScope(CookieDefinition $definition): array
     {

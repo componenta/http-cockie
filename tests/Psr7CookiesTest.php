@@ -157,3 +157,14 @@ it('explicitly synchronizes only the requested name across both PSR-7 cookie rep
     expect(fn () => RequestCookies::removeWithParams($original->withHeader('Cookie', 'broken'), 'sid'))
         ->toThrow(InvalidArgumentException::class);
 })->with('cookie psr7 implementations');
+
+
+it('can enforce unique cookie names across a complete PSR-7 response', function (
+    ServerRequestFactoryInterface $requests,
+    ResponseFactoryInterface $responses,
+): void {
+    $response = $responses->createResponse()->withHeader('Set-Cookie', ['a=one; Path=/', 'A=two; Path=/other']);
+    ResponseCookies::assertUniqueNames($response);
+    expect(fn () => ResponseCookies::assertUniqueNames($response->withAddedHeader('Set-Cookie', 'a=three; Path=/other')))
+        ->toThrow(InvalidArgumentException::class);
+})->with('cookie psr7 implementations');

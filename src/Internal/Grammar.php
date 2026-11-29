@@ -80,7 +80,7 @@ final class Grammar
      */
     public static function possiblyCombined(#[SensitiveParameter] string $value): bool
     {
-        return preg_match("/,[ \t]*[!#$%&'*+.^_\\x60|~0-9A-Za-z-]+[ \t]*=/", $value) === 1;
+        return preg_match("/,[ \t]*[!#$%&'*+.^_\\x60|~0-9A-Za-z-]+[ \t]*=/", $value) !== 0;
     }
 
     public static function headerValue(#[SensitiveParameter] string $header): void

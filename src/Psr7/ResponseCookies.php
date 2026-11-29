@@ -82,5 +82,11 @@ final class ResponseCookies
             : $response->withHeader('Set-Cookie', $remaining);
     }
 
+    /** Check the complete response for separate, classifiable fields with unique names. */
+    public static function assertUniqueNames(#[SensitiveParameter] ResponseInterface $response): void
+    {
+        SetCookieHeaders::assertUniqueNames(self::all($response));
+    }
+
     private function __construct() {}
 }
