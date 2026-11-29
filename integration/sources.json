@@ -86,7 +86,7 @@
     },
     "componenta/auth-webauthn": {
       "repository": "componenta/auth-webauthn",
-      "sha": "31b7bcafd3d276104b918bfcf763ab19112313d5",
+      "sha": "9799e1c73c5ba0d3b0787cd1fa848e5e43fd4efe",
       "version": "3.0.0"
     },
     "componenta/clock": {
