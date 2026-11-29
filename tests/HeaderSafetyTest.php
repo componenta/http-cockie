@@ -34,3 +34,25 @@ it('preserves safe malformed fields without losing unrelated valid cookies', fun
     $fields = ['bad', 'other=x; Path=/', 'sid=old; Path=/'];
     expect(SetCookieHeaders::replace($fields, $cookie))->toBe(['bad', 'other=x; Path=/', $cookie->toHeader()]);
 });
+
+
+it('reads the authoritative wire value once and never decodes a parsed fallback twice', function (): void {
+    expect(CookieHeader::readValue(['sid=a%252Bb%2B+c'], ['sid' => 'ignored'], 'sid'))->toBe('a%2Bb++c')
+        ->and(CookieHeader::readValue([], ['sid' => 'a%2B+b'], 'sid'))->toBe('a%2B+b')
+        ->and(CookieHeader::readValue(['other=x'], ['sid' => 'stale'], 'sid'))->toBeNull()
+        ->and(CookieHeader::readValue([], [], 'sid'))->toBeNull()
+        ->and(CookieHeader::readValue(['sid='], ['sid' => 'stale'], 'sid'))->toBe('')
+        ->and(CookieHeader::readValue([], ['sid' => ''], 'sid'))->toBe('');
+});
+
+it('rejects duplicate or invalid wire cookies instead of falling back to a parsed map', function (): void {
+    expect(fn () => CookieHeader::readValue(['sid=a', 'sid=b'], ['sid' => 'a'], 'sid'))
+        ->toThrow(InvalidArgumentException::class);
+    expect(fn () => CookieHeader::readValue(['invalid'], ['sid' => 'a'], 'sid'))
+        ->toThrow(InvalidArgumentException::class);
+});
+
+it('rejects non-string parsed cookie parameters', function (mixed $value): void {
+    expect(fn () => CookieHeader::readValue([], ['sid' => $value], 'sid'))
+        ->toThrow(InvalidArgumentException::class);
+})->with([null, 1, false, [['a']]]);

@@ -69,5 +69,37 @@ final class CookieHeader
         return $found;
     }
 
+    /**
+     * Read one logical value from authoritative wire fields, or from already
+     * parsed parameters when the transport provides no original fields.
+     *
+     * The parsed map is never decoded a second time. An explicitly present
+     * non-string parameter is invalid rather than an absent cookie.
+     *
+     * @param array<array-key, string> $headers
+     * @param array<array-key, mixed> $parameters
+     */
+    public static function readValue(
+        #[SensitiveParameter] array $headers,
+        #[SensitiveParameter] array $parameters,
+        string $name,
+    ): ?string {
+        if ($headers !== []) {
+            return self::uniqueFromHeaders($headers, $name)?->decodedValue();
+        }
+
+        Grammar::name($name);
+        if (!array_key_exists($name, $parameters)) {
+            return null;
+        }
+
+        $value = $parameters[$name];
+        if (!is_string($value)) {
+            throw new InvalidArgumentException('Invalid parsed cookie value.');
+        }
+
+        return $value;
+    }
+
     private function __construct() {}
 }
