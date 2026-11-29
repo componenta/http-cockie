@@ -37,9 +37,9 @@ jobs:
 
           root = pathlib.Path.cwd()
           pins = {
-              'session': ('aa4ddd534bfb471122a3f7b6fc25aa5b0dbb9708', '1.0.0'),
-              'http-csrf-middleware': ('60cb083babc7d1afed62beff1b4320ed5fbb1932', '4.0.0'),
-              'auth-session-http': ('76f0416d8ea23e250baa320c40f34c0684a3db1f', '3.0.0'),
+              'session': ('39cb7181136b3ef37ff3bd13f4c7986e05d5ae08', '1.0.0'),
+              'http-csrf-middleware': ('ccde0e6739582b6db7c86439fc086337cd04e932', '4.0.0'),
+              'auth-session-http': ('7ef0e1f376eaa45894f7ab47cff6e85a500d7982', '3.0.0'),
               'auth': ('e2daf82df5afc0f0a78ff2f81a2ad2988b50508b', '4.0.0'),
               'auth-http': ('a2bbbf099fe4ae07aacb499da9265f03115a14f6', '2.0.0'),
               'auth-session': ('897ea94cbac92c34c4bdbefa76a07f23a509f5cd', '2.0.0'),
@@ -107,3 +107,42 @@ jobs:
         if: matrix.consumer != 'session'
         working-directory: ${{ matrix.consumer }}
         run: composer phpstan
+      - name: Analyse changed session sources
+        if: matrix.consumer == 'session'
+        working-directory: session
+        run: vendor/bin/phpstan analyse src/Cookie src/SessionCookieOptions.php src/Storage/FileSessionStorage.php src/Storage/ArraySessionStorage.php src/SessionManager.php --level=max --no-progress
+      - name: Verify native CSRF cookie emission over HTTP
+        if: matrix.consumer == 'http-csrf-middleware'
+        working-directory: http-csrf-middleware
+        shell: bash
+        run: |
+          cat > cookie-sapi-test.php <<'PHP'
+          <?php
+          require __DIR__ . '/vendor/autoload.php';
+          header('Set-Cookie: unrelated=x; Path=/; HttpOnly', false);
+          $manager = new Componenta\Http\Middleware\Csrf\CookieCsrfTokenManager();
+          $manager->generate();
+          $manager->generate();
+          if (isset($_GET['clear'])) {
+              $manager->clear();
+          }
+          echo 'ok';
+          PHP
+          php -S 127.0.0.1:18881 cookie-sapi-test.php > /tmp/cookie-sapi.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; rm -f cookie-sapi-test.php' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS -D /tmp/cookie-active.headers http://127.0.0.1:18881/ -o /tmp/cookie-active.body
+          curl -fsS -D /tmp/cookie-clear.headers 'http://127.0.0.1:18881/?clear=1' -o /tmp/cookie-clear.body
+          python3 - <<'PY'
+          import pathlib, re
+          for kind in ('active', 'clear'):
+              assert pathlib.Path(f'/tmp/cookie-{kind}.body').read_text() == 'ok'
+              fields = [line for line in pathlib.Path(f'/tmp/cookie-{kind}.headers').read_text().splitlines() if line.lower().startswith('set-cookie:')]
+              assert len(fields) == 2, fields
+              assert 'Set-Cookie: unrelated=x; Path=/; HttpOnly' in fields, fields
+              own = next(line for line in fields if line.startswith('Set-Cookie: __Host-csrf_token='))
+              if kind == 'clear':
+                  assert own == 'Set-Cookie: __Host-csrf_token=; Path=/; SameSite=Strict; Secure; HttpOnly; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0', own
+              else:
+                  assert re.fullmatch(r'Set-Cookie: __Host-csrf_token=[a-f0-9]{64}; Path=/; SameSite=Strict; Secure; HttpOnly; Expires=.+ GMT; Max-Age=7200', own), own
+          PY

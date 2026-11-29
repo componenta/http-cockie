@@ -41,6 +41,63 @@ final readonly class CookieDefinition
         }
     }
 
+    /**
+     * Construct a definition from explicit configuration. Unknown keys and
+     * mistyped values are rejected instead of being implicitly coerced.
+     *
+     * @param array<array-key, mixed> $params
+     */
+    public static function fromArray(array $params): self
+    {
+        $defaults = [
+            'path' => '/',
+            'domain' => null,
+            'secure' => true,
+            'httpOnly' => true,
+            'sameSite' => SameSite::Lax,
+            'partitioned' => false,
+        ];
+        if (array_diff_key($params, $defaults + ['name' => null]) !== []) {
+            throw new InvalidArgumentException('Unknown cookie configuration key.');
+        }
+
+        $values = $params + $defaults;
+        $name = $values['name'] ?? null;
+        $path = $values['path'];
+        $domain = $values['domain'];
+        $secure = $values['secure'];
+        $httpOnly = $values['httpOnly'];
+        $sameSite = $values['sameSite'];
+        $partitioned = $values['partitioned'];
+
+        if (!is_string($name)
+            || ($path !== null && !is_string($path))
+            || ($domain !== null && !is_string($domain))
+            || !is_bool($secure)
+            || !is_bool($httpOnly)
+            || !is_bool($partitioned)
+            || ($sameSite !== null && !is_string($sameSite) && !$sameSite instanceof SameSite)) {
+            throw new InvalidArgumentException('Invalid cookie configuration type.');
+        }
+
+        return new self($name, $path, $domain, $secure, $httpOnly,
+            is_string($sameSite) ? SameSite::fromString($sameSite) : $sameSite, $partitioned);
+    }
+
+    /** @return array{name: string, path: ?string, domain: ?string, secure: bool, httpOnly: bool, sameSite: ?string, partitioned: bool} */
+    public function toArray(): array
+    {
+        return [
+            'name' => $this->name,
+            'path' => $this->path,
+            'domain' => $this->domain,
+            'secure' => $this->secure,
+            'httpOnly' => $this->httpOnly,
+            'sameSite' => $this->sameSite?->value,
+            'partitioned' => $this->partitioned,
+        ];
+    }
+
     /** Encode a logical value with rawurlencode(). Null expiry fields mean a session cookie. */
     public function create(
         #[SensitiveParameter] string $value,

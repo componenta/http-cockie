@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Componenta\Http\Cookie;
 
 use Componenta\Http\Cookie\Internal\Grammar;
-use InvalidArgumentException;
 use SensitiveParameter;
 
 final readonly class CookiePair
@@ -26,12 +25,8 @@ final readonly class CookiePair
 
     public static function parse(#[SensitiveParameter] string $pair): self
     {
-        $separator = strpos($pair, '=');
-        if ($separator === false) {
-            throw new InvalidArgumentException('Invalid cookie pair.');
-        }
-
-        return new self(substr($pair, 0, $separator), substr($pair, $separator + 1));
+        [$name, $value] = Grammar::splitPair($pair);
+        return new self($name, $value);
     }
 
     /** Explicit percent decoding; '+' and surrounding quotes remain literal. */
