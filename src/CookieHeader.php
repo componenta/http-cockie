@@ -45,7 +45,7 @@ final class CookieHeader
         ?CookieHeaderLimits $limits = null,
     ): string {
         $parts = [];
-        $remaining = $limits?->maxBytes ?? PHP_INT_MAX;
+        $remaining = $limits->maxBytes ?? PHP_INT_MAX;
         foreach ($pairs as $pair) {
             $pair = self::requirePair($pair);
             if ($limits !== null) {

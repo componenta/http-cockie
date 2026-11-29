@@ -20,6 +20,7 @@ jobs:
       - run: find src tests benchmarks -name '*.php' -print0 | xargs -0 -n1 php -l
       - run: composer install --no-interaction --prefer-dist
       - run: composer check
+      - run: php -d memory_limit=24M tests/Support/bounded-memory.php
       - run: vendor/bin/pest --order-by=random --random-order-seed=20261129
       - run: composer benchmark -- --iterations=1 --revs=100
   psr7-v1:

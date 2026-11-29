@@ -56,6 +56,9 @@ it('checks output limits while editing both request representations', function (
         ->toThrow(InvalidArgumentException::class);
     expect(ServerRequestCookies::set($in, 'x', '  ', new CookieHeaderLimits(8, 1, 1))->getHeader('Cookie'))->toBe(['x=%20%20'])
         ->and($in->getCookieParams())->toBe(['x' => 'stale']);
+    expect(ServerRequestCookies::set($in, 'x', 'abc', new CookieHeaderLimits(5, 1, 1))->getHeader('Cookie'))->toBe(['x=abc']);
+    expect(fn () => ServerRequestCookies::set($in, 'x', 'abcd', new CookieHeaderLimits(5, 1, 1)))
+        ->toThrow(InvalidArgumentException::class);
     // Parsed-only edits remain independent of raw header budgets.
     expect(ServerRequestCookies::set($in->withoutHeader('Cookie'), 'x', 'long', new CookieHeaderLimits(1, 1, 1))->getCookieParams())->toBe(['x' => 'long']);
 });
