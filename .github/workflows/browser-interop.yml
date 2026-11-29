@@ -1,0 +1,33 @@
+name: Browser cookie interoperability
+on:
+  push:
+    branches: [main, 'fix/**', 'refactor/**']
+    paths: ['src/**', 'tests/Support/browser-*', '.github/workflows/browser-interop.yml']
+  pull_request:
+    paths: ['src/**', 'tests/Support/browser-*', '.github/workflows/browser-interop.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer:v2
+      - run: composer install --no-dev --no-interaction --prefer-dist
+      - run: |
+          python3 -m venv .browser-venv
+          .browser-venv/bin/python -m pip install playwright==1.57.0
+          .browser-venv/bin/python -m playwright install --with-deps ${{ matrix.browser }}
+      - run: .browser-venv/bin/python tests/Support/browser-interop.py ${{ matrix.browser }}
