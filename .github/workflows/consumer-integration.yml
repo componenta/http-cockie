@@ -1,9 +1,31 @@
-name: Cookie consumer integration
+name: Cookie and Auth consumer integration
 
 on:
-  push:
-    branches: [verify/consumer-integration]
   workflow_dispatch:
+    inputs:
+      consumer:
+        description: Consumer to verify (all runs the complete matrix)
+        type: choice
+        default: auth-http
+        options:
+          - all
+          - auth-http
+          - auth-session-http
+          - auth-remember-me
+          - auth-jwt
+          - auth-magic-link
+          - auth-otp
+          - auth-password
+          - auth-recovery-code
+          - auth-totp
+          - auth-webauthn
+          - session
+          - http-csrf-middleware
+      php:
+        description: PHP runtime
+        type: choice
+        default: '8.4'
+        options: ['8.4', '8.5', both]
 
 permissions:
   contents: read
@@ -15,115 +37,46 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.4', '8.5']
-        consumer: [session, http-csrf-middleware, auth-session-http, auth-remember-me]
+        php: ${{ fromJSON(inputs.php == 'both' && '["8.4","8.5"]' || format('["{0}"]', inputs.php)) }}
+        consumer: ${{ fromJSON(inputs.consumer == 'all' && '["auth-http","auth-session-http","auth-remember-me","auth-jwt","auth-magic-link","auth-otp","auth-password","auth-recovery-code","auth-totp","auth-webauthn","session","http-csrf-middleware"]' || format('["{0}"]', inputs.consumer)) }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          path: cookie
+          path: gate
           persist-credentials: false
-      - uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240
         with:
           php-version: ${{ matrix.php }}
           coverage: none
-          extensions: pdo_sqlite
+          extensions: pdo_sqlite, mbstring, sodium, openssl
           tools: composer:v2
-      - name: Prepare pinned Componenta source checkouts
+      - name: Test source graph preparation and verification
+        run: python3 -m unittest discover -s gate/integration -p 'test_*.py'
+      - name: Prepare exact source graph
         env:
           CONSUMER: ${{ matrix.consumer }}
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          import json, os, pathlib, subprocess
-
-          root = pathlib.Path.cwd()
-          pins = {
-              'session': ('a5c4a1960ca29e61db7489ed7b2f262aea00b662', '2.0.0'),
-              'http-csrf-middleware': ('2b7073a4862d22003605bc847d36c01c239320d9', '4.0.0'),
-              'auth-session-http': ('826ed914150847c096e997bce4400b8b9b787683', '3.0.0'),
-              'auth-remember-me': ('80f45563dd92c4c09205d788a107092ad1cd71bf', '3.0.0'),
-              'auth-session-database': ('788b2b1cd360b05ab340a30a6fd65b2db333ddaf', '2.0.0'),
-              'auth': ('e2daf82df5afc0f0a78ff2f81a2ad2988b50508b', '4.0.0'),
-              'auth-http': ('a2bbbf099fe4ae07aacb499da9265f03115a14f6', '2.0.0'),
-              'auth-session': ('897ea94cbac92c34c4bdbefa76a07f23a509f5cd', '2.0.0'),
-              'identity': ('3feb94e0d64956ecdf7b22abed4a8bd9f597abeb', '1.1.1'),
-              'clock': ('522a039f56e8312160e1e62ed1ae58c6c558bbaf', '1.2.0'),
-              'config': ('4685e71d86500a7b51f4a773bb3022dd787fba7f', '4.0.0'),
-              'arrayable': ('482acfddffa3b1b85e982d1bf4ab6c007d084a8a', '1.0.0'),
-              'http': ('a1a4bf0b2885dbc6953a7569d48a8a4ca7f65532', '2.0.0'),
-              'random-token': ('72b05e75471e7aac52d16077455551a61a36af96', '1.0.0'),
-              'default-value': ('fd12431c2120bc1db336da59d1ea4429c03f1429', '1.0.0'),
-              'file-reader': ('9f59d162ea56aad5a13c696ecb82d28dea6db148', '1.0.0'),
-              'file-writer': ('00506738bb1bbebcfd0fd9d4ac31cfe55ce628ab', '1.0.0'),
-              'resource-stream-reader': ('f4d885bd7e58967e816959b69d9ff9b874f526b5', '1.0.0'),
-              'resource-stream-writer': ('1d80b96c2a4f5a1c26d3697252c97e6ff0a3e19e', '1.0.0'),
-          }
-          consumer = os.environ['CONSUMER']
-          required = {
-              'session': ['session', 'random-token', 'default-value', 'clock', 'config', 'arrayable', 'file-reader', 'file-writer', 'resource-stream-reader', 'resource-stream-writer'],
-              'http-csrf-middleware': ['http-csrf-middleware', 'http', 'session', 'random-token', 'default-value', 'clock', 'config', 'arrayable', 'file-reader', 'file-writer', 'resource-stream-reader', 'resource-stream-writer'],
-              'auth-session-http': ['auth-session-http', 'auth', 'auth-http', 'auth-session',
-                                   'http-csrf-middleware', 'identity', 'clock', 'config', 'arrayable',
-                                   'http', 'random-token'],
-              'auth-remember-me': ['auth-remember-me', 'auth-session-database', 'auth-session-http',
-                                   'auth', 'auth-http', 'auth-session', 'http-csrf-middleware',
-                                   'identity', 'clock', 'config', 'arrayable', 'http', 'random-token'],
-          }[consumer]
-          def run(*args):
-              subprocess.run(args, check=True)
-          for name in required:
-              sha, version = pins[name]
-              directory = root / name
-              directory.mkdir()
-              run('git', '-C', str(directory), 'init', '-q')
-              run('git', '-C', str(directory), 'fetch', '--depth=1',
-                  'https://github.com/componenta/' + name + '.git', sha)
-              run('git', '-C', str(directory), 'checkout', '-q', '--detach', 'FETCH_HEAD')
-
-          def path_repo(name, directory, version):
-              package = 'componenta/' + name
-              return {'type': 'path', 'url': str(directory),
-                      'options': {'symlink': True, 'versions': {package: version}}}
-          file = root / consumer / 'composer.json'
-          data = json.loads(file.read_text())
-          # These versions only resolve this isolated CI graph. Do not publish
-          # aliases or modify the consumers' committed Composer requirements.
-          data['repositories'] = [
-              path_repo('http-cookie', root / 'cookie', '1.0.0'),
-              *[path_repo(name, root / name, pins[name][1]) for name in required if name != consumer],
-              *data.get('repositories', []),
-          ]
-          file.write_text(json.dumps(data, indent=4) + '\n')
-          PY
+        run: python3 gate/integration/prepare-consumer.py prepare "$CONSUMER" work
       - name: Install dependencies
-        working-directory: ${{ matrix.consumer }}
-        run: composer update --no-interaction --no-progress --prefer-dist
-      - name: Confirm package source
-        working-directory: ${{ matrix.consumer }}
-        run: |
-          php -r 'require "vendor/autoload.php"; $p=(new ReflectionClass(Componenta\Http\Cookie\CookieDefinition::class))->getFileName(); if (realpath($p) !== realpath("../cookie/src/CookieDefinition.php")) { throw new RuntimeException("Wrong cookie source: " . $p); } echo $p, PHP_EOL;'
-      - name: Run consumer tests
-        working-directory: ${{ matrix.consumer }}
+        working-directory: work/sources/${{ matrix.consumer }}
+        run: composer update --no-interaction --no-progress --prefer-dist --no-scripts
+      - name: Verify locked and installed package sources
         env:
           CONSUMER: ${{ matrix.consumer }}
-        shell: bash
-        run: |
-          if [ "$CONSUMER" = session ]; then
-            composer test
-          else
-            composer test
-          fi
+        run: python3 gate/integration/prepare-consumer.py verify "$CONSUMER" work
+      - name: Run consumer tests
+        working-directory: work/sources/${{ matrix.consumer }}
+        run: composer test
       - name: Static analysis
         if: matrix.consumer != 'session'
-        working-directory: ${{ matrix.consumer }}
+        working-directory: work/sources/${{ matrix.consumer }}
         run: composer phpstan
       - name: Analyse all session sources
         if: matrix.consumer == 'session'
-        working-directory: session
+        working-directory: work/sources/session
         run: composer analyse
       - name: Verify native CSRF cookie emission over HTTP
         if: matrix.consumer == 'http-csrf-middleware'
-        working-directory: http-csrf-middleware
+        working-directory: work/sources/http-csrf-middleware
         shell: bash
         run: |
           cat > cookie-sapi-test.php <<'PHP'

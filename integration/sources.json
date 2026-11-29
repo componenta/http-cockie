@@ -1,0 +1,168 @@
+{
+  "consumers": [
+    "auth-http",
+    "auth-session-http",
+    "auth-remember-me",
+    "auth-jwt",
+    "auth-magic-link",
+    "auth-otp",
+    "auth-password",
+    "auth-recovery-code",
+    "auth-totp",
+    "auth-webauthn",
+    "session",
+    "http-csrf-middleware"
+  ],
+  "sources": {
+    "componenta/arrayable": {
+      "repository": "componenta/arrayable",
+      "sha": "482acfddffa3b1b85e982d1bf4ab6c007d084a8a",
+      "version": "1.0.0"
+    },
+    "componenta/auth": {
+      "repository": "componenta/auth",
+      "sha": "e2daf82df5afc0f0a78ff2f81a2ad2988b50508b",
+      "version": "4.0.0"
+    },
+    "componenta/auth-http": {
+      "repository": "componenta/auth-http",
+      "sha": "f9f50d75f070398a48088b9117d215d1d259ee2a",
+      "version": "2.0.0"
+    },
+    "componenta/auth-jwt": {
+      "repository": "componenta/auth-jwt",
+      "sha": "a92f99cf48f22cb8ec5b5ee232bb826aad3d2e5d",
+      "version": "2.0.0"
+    },
+    "componenta/auth-magic-link": {
+      "repository": "componenta/auth-magic-link",
+      "sha": "108a953ca67f296b4fc3c760703ec0a1693930e1",
+      "version": "3.0.0"
+    },
+    "componenta/auth-otp": {
+      "repository": "componenta/auth-otp",
+      "sha": "4807af146cf3e4e532e613f7789a33595beeb309",
+      "version": "3.0.0"
+    },
+    "componenta/auth-password": {
+      "repository": "componenta/auth-password",
+      "sha": "a269b52e0708034670cb98e7029c0b81deec9c35",
+      "version": "3.0.0"
+    },
+    "componenta/auth-recovery-code": {
+      "repository": "componenta/auth-recovery-code",
+      "sha": "31d3a18545f0a620d2d186b92238b975e59d506f",
+      "version": "3.0.0"
+    },
+    "componenta/auth-remember-me": {
+      "repository": "componenta/auth-remember-me",
+      "sha": "33da3783812697e3c3a63238ab105fd1d60c3bd7",
+      "version": "3.0.0"
+    },
+    "componenta/auth-session": {
+      "repository": "componenta/auth-session",
+      "sha": "897ea94cbac92c34c4bdbefa76a07f23a509f5cd",
+      "version": "2.0.0"
+    },
+    "componenta/auth-session-database": {
+      "repository": "componenta/auth-session-database",
+      "sha": "788b2b1cd360b05ab340a30a6fd65b2db333ddaf",
+      "version": "2.0.0"
+    },
+    "componenta/auth-session-http": {
+      "repository": "componenta/auth-session-http",
+      "sha": "f9f815648f49eb222c4e19425892a5361ff2c84b",
+      "version": "3.0.0"
+    },
+    "componenta/auth-token": {
+      "repository": "componenta/auth-token",
+      "sha": "7002738e336798da54734ccca14e90e6669ff06d",
+      "version": "1.0.1"
+    },
+    "componenta/auth-totp": {
+      "repository": "componenta/auth-totp",
+      "sha": "41885a33e2ca44d54395ca695b013acdd7e9fae3",
+      "version": "3.0.0"
+    },
+    "componenta/auth-webauthn": {
+      "repository": "componenta/auth-webauthn",
+      "sha": "31b7bcafd3d276104b918bfcf763ab19112313d5",
+      "version": "3.0.0"
+    },
+    "componenta/clock": {
+      "repository": "componenta/clock",
+      "sha": "522a039f56e8312160e1e62ed1ae58c6c558bbaf",
+      "version": "1.2.0"
+    },
+    "componenta/config": {
+      "repository": "componenta/config",
+      "sha": "4685e71d86500a7b51f4a773bb3022dd787fba7f",
+      "version": "4.0.0"
+    },
+    "componenta/default-value": {
+      "repository": "componenta/default-value",
+      "sha": "fd12431c2120bc1db336da59d1ea4429c03f1429",
+      "version": "1.0.0"
+    },
+    "componenta/file-reader": {
+      "repository": "componenta/file-reader",
+      "sha": "9f59d162ea56aad5a13c696ecb82d28dea6db148",
+      "version": "1.0.0"
+    },
+    "componenta/file-writer": {
+      "repository": "componenta/file-writer",
+      "sha": "00506738bb1bbebcfd0fd9d4ac31cfe55ce628ab",
+      "version": "1.0.0"
+    },
+    "componenta/http": {
+      "repository": "componenta/http",
+      "sha": "a1a4bf0b2885dbc6953a7569d48a8a4ca7f65532",
+      "version": "2.0.0"
+    },
+    "componenta/http-cookie": {
+      "repository": "componenta/http-cockie",
+      "sha": "792ba2951dc1ba8cbcfc9ff909e7bff2de2f527e",
+      "version": "1.0.0"
+    },
+    "componenta/http-csrf-middleware": {
+      "repository": "componenta/http-csrf-middleware",
+      "sha": "2b7073a4862d22003605bc847d36c01c239320d9",
+      "version": "4.0.0"
+    },
+    "componenta/identity": {
+      "repository": "componenta/identity",
+      "sha": "3feb94e0d64956ecdf7b22abed4a8bd9f597abeb",
+      "version": "1.1.1"
+    },
+    "componenta/password": {
+      "repository": "componenta/password",
+      "sha": "c19180794d84c62c0cfad888b93dd792780076fa",
+      "version": "2.0.0"
+    },
+    "componenta/random-token": {
+      "repository": "componenta/random-token",
+      "sha": "72b05e75471e7aac52d16077455551a61a36af96",
+      "version": "1.0.0"
+    },
+    "componenta/resource-stream-reader": {
+      "repository": "componenta/resource-stream-reader",
+      "sha": "f4d885bd7e58967e816959b69d9ff9b874f526b5",
+      "version": "1.0.0"
+    },
+    "componenta/resource-stream-writer": {
+      "repository": "componenta/resource-stream-writer",
+      "sha": "1d80b96c2a4f5a1c26d3697252c97e6ff0a3e19e",
+      "version": "1.0.0"
+    },
+    "componenta/session": {
+      "repository": "componenta/session",
+      "sha": "a5c4a1960ca29e61db7489ed7b2f262aea00b662",
+      "version": "2.0.0"
+    },
+    "componenta/stream-writer": {
+      "repository": "componenta/stream-writer",
+      "sha": "13855a3a7f81a8a6939d6214076faf7254db4d41",
+      "version": "1.0.0"
+    }
+  }
+}
