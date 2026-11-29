@@ -38,8 +38,8 @@ jobs:
 
           root = pathlib.Path.cwd()
           pins = {
-              'session': ('86adef0e157357a7b09e3a1f56e85052071787ff', '1.0.0'),
-              'http-csrf-middleware': ('3f9d372932418a07066dfbf10ee845cc273066a1', '4.0.0'),
+              'session': ('76a25e999b28a94b2c98fd32a67ef657046e52da', '2.0.0'),
+              'http-csrf-middleware': ('5526ecbca3c53c9e4fa0df3bb88e5794e23cb80e', '4.0.0'),
               'auth-session-http': ('6069228de1b4aeacac36d24587cddcbd69e4bb8d', '3.0.0'),
               'auth-remember-me': ('2a427ca76eafbe48c9b6bbb6df432c839c371f79', '3.0.0'),
               'auth-session-database': ('788b2b1cd360b05ab340a30a6fd65b2db333ddaf', '2.0.0'),
@@ -60,8 +60,8 @@ jobs:
           }
           consumer = os.environ['CONSUMER']
           required = {
-              'session': ['session', 'random-token', 'default-value', 'clock', 'file-reader', 'file-writer', 'resource-stream-reader', 'resource-stream-writer'],
-              'http-csrf-middleware': ['http-csrf-middleware', 'http', 'session', 'random-token', 'default-value', 'clock', 'file-reader', 'file-writer', 'resource-stream-reader', 'resource-stream-writer'],
+              'session': ['session', 'random-token', 'default-value', 'clock', 'config', 'arrayable', 'file-reader', 'file-writer', 'resource-stream-reader', 'resource-stream-writer'],
+              'http-csrf-middleware': ['http-csrf-middleware', 'http', 'session', 'random-token', 'default-value', 'clock', 'config', 'arrayable', 'file-reader', 'file-writer', 'resource-stream-reader', 'resource-stream-writer'],
               'auth-session-http': ['auth-session-http', 'auth', 'auth-http', 'auth-session',
                                    'http-csrf-middleware', 'identity', 'clock', 'config', 'arrayable',
                                    'http', 'random-token'],
@@ -109,7 +109,7 @@ jobs:
         shell: bash
         run: |
           if [ "$CONSUMER" = session ]; then
-            php vendor/bin/phpunit --bootstrap vendor/autoload.php tests
+            composer test
           else
             composer test
           fi
@@ -117,10 +117,10 @@ jobs:
         if: matrix.consumer != 'session'
         working-directory: ${{ matrix.consumer }}
         run: composer phpstan
-      - name: Analyse changed session sources
+      - name: Analyse all session sources
         if: matrix.consumer == 'session'
         working-directory: session
-        run: vendor/bin/phpstan analyse src/Cookie src/SessionCookieOptions.php src/Storage/FileSessionStorage.php src/Storage/ArraySessionStorage.php src/SessionManager.php --level=max --no-progress
+        run: composer analyse
       - name: Verify native CSRF cookie emission over HTTP
         if: matrix.consumer == 'http-csrf-middleware'
         working-directory: http-csrf-middleware
