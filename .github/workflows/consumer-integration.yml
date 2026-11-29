@@ -16,7 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         php: ['8.4', '8.5']
-        consumer: [session, http-csrf-middleware, auth-session-http]
+        consumer: [session, http-csrf-middleware, auth-session-http, auth-remember-me]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -26,6 +26,7 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           coverage: none
+          extensions: pdo_sqlite
           tools: composer:v2
       - name: Prepare pinned Componenta source checkouts
         env:
@@ -40,6 +41,8 @@ jobs:
               'session': ('a0fe9855b229f45f8bb706fed369dea728f6b724', '1.0.0'),
               'http-csrf-middleware': ('8e90ce0887a87c638ebb2725280c9bdc62f129a3', '4.0.0'),
               'auth-session-http': ('6069228de1b4aeacac36d24587cddcbd69e4bb8d', '3.0.0'),
+              'auth-remember-me': ('b636d13dcf0452e85aa2412d34682d407525c781', '3.0.0'),
+              'auth-session-database': ('788b2b1cd360b05ab340a30a6fd65b2db333ddaf', '2.0.0'),
               'auth': ('e2daf82df5afc0f0a78ff2f81a2ad2988b50508b', '4.0.0'),
               'auth-http': ('a2bbbf099fe4ae07aacb499da9265f03115a14f6', '2.0.0'),
               'auth-session': ('897ea94cbac92c34c4bdbefa76a07f23a509f5cd', '2.0.0'),
@@ -58,6 +61,9 @@ jobs:
               'auth-session-http': ['auth-session-http', 'auth', 'auth-http', 'auth-session',
                                    'http-csrf-middleware', 'identity', 'clock', 'config', 'arrayable',
                                    'http', 'random-token'],
+              'auth-remember-me': ['auth-remember-me', 'auth-session-database', 'auth-session-http',
+                                   'auth', 'auth-http', 'auth-session', 'http-csrf-middleware',
+                                   'identity', 'clock', 'config', 'arrayable', 'http', 'random-token'],
           }[consumer]
           def run(*args):
               subprocess.run(args, check=True)
