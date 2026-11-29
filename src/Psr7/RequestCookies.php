@@ -45,7 +45,7 @@ final class RequestCookies
 
         return CookieHeader::readValue(
             $headers,
-            $headers === [] ? $request->getCookieParams() : [],
+            $headers === [] && !$request->hasHeader('Cookie') ? $request->getCookieParams() : [],
             $name,
             $limits,
         );
@@ -88,6 +88,50 @@ final class RequestCookies
         }
 
         return self::write($request, $remaining, $limits);
+    }
+
+    /**
+     * Update both the original Cookie field and the independently supplied
+     * parsed parameter of this name. Other parsed parameters remain untouched.
+     *
+     * @template T of ServerRequestInterface
+     * @param T $request
+     * @return T
+     */
+    public static function setWithParams(
+        #[SensitiveParameter] ServerRequestInterface $request,
+        #[SensitiveParameter] CookiePair $pair,
+        ?CookieHeaderLimits $limits = null,
+    ): ServerRequestInterface {
+        $updated = self::set($request, $pair, $limits);
+        $params = $updated->getCookieParams();
+        $params[$pair->name] = $pair->decodedValue();
+
+        return $updated->withCookieParams($params);
+    }
+
+    /**
+     * Remove a name from both representations so a subsequent readValue()
+     * cannot resurrect the removed value from the parsed parameter fallback.
+     *
+     * @template T of ServerRequestInterface
+     * @param T $request
+     * @return T
+     */
+    public static function removeWithParams(
+        #[SensitiveParameter] ServerRequestInterface $request,
+        string $name,
+        ?CookieHeaderLimits $limits = null,
+    ): ServerRequestInterface {
+        $updated = self::remove($request, $name, $limits);
+        $params = $updated->getCookieParams();
+        if (!array_key_exists($name, $params)) {
+            return $updated;
+        }
+
+        unset($params[$name]);
+
+        return $updated->withCookieParams($params);
     }
 
     /**
