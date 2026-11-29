@@ -38,7 +38,7 @@ jobs:
 
           root = pathlib.Path.cwd()
           pins = {
-              'session': ('a0fe9855b229f45f8bb706fed369dea728f6b724', '1.0.0'),
+              'session': ('32188093403049bb6d745827f8708da45e1a543e', '1.0.0'),
               'http-csrf-middleware': ('8e90ce0887a87c638ebb2725280c9bdc62f129a3', '4.0.0'),
               'auth-session-http': ('6069228de1b4aeacac36d24587cddcbd69e4bb8d', '3.0.0'),
               'auth-remember-me': ('2a427ca76eafbe48c9b6bbb6df432c839c371f79', '3.0.0'),
@@ -53,11 +53,15 @@ jobs:
               'http': ('a1a4bf0b2885dbc6953a7569d48a8a4ca7f65532', '2.0.0'),
               'random-token': ('72b05e75471e7aac52d16077455551a61a36af96', '1.0.0'),
               'default-value': ('fd12431c2120bc1db336da59d1ea4429c03f1429', '1.0.0'),
+              'file-reader': ('9f59d162ea56aad5a13c696ecb82d28dea6db148', '1.0.0'),
+              'file-writer': ('00506738bb1bbebcfd0fd9d4ac31cfe55ce628ab', '1.0.0'),
+              'resource-stream-reader': ('f4d885bd7e58967e816959b69d9ff9b874f526b5', '1.0.0'),
+              'resource-stream-writer': ('1d80b96c2a4f5a1c26d3697252c97e6ff0a3e19e', '1.0.0'),
           }
           consumer = os.environ['CONSUMER']
           required = {
-              'session': ['session', 'random-token', 'default-value'],
-              'http-csrf-middleware': ['http-csrf-middleware', 'http', 'session', 'random-token', 'default-value'],
+              'session': ['session', 'random-token', 'default-value', 'clock', 'file-reader', 'file-writer', 'resource-stream-reader', 'resource-stream-writer'],
+              'http-csrf-middleware': ['http-csrf-middleware', 'http', 'session', 'random-token', 'default-value', 'clock', 'file-reader', 'file-writer', 'resource-stream-reader', 'resource-stream-writer'],
               'auth-session-http': ['auth-session-http', 'auth', 'auth-http', 'auth-session',
                                    'http-csrf-middleware', 'identity', 'clock', 'config', 'arrayable',
                                    'http', 'random-token'],
