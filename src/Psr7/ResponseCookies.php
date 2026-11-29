@@ -7,7 +7,6 @@ namespace Componenta\Http\Cookie\Psr7;
 use Componenta\Http\Cookie\Cookie;
 use Componenta\Http\Cookie\CookieDefinition;
 use Componenta\Http\Cookie\SetCookieHeaders;
-use InvalidArgumentException;
 use Psr\Http\Message\ResponseInterface;
 use SensitiveParameter;
 
@@ -33,12 +32,7 @@ final class ResponseCookies
         #[SensitiveParameter] ResponseInterface $response,
         CookieDefinition $definition,
     ): ?string {
-        $fields = self::matching($response, $definition);
-        if (count($fields) > 1) {
-            throw new InvalidArgumentException('Duplicate Set-Cookie scope.');
-        }
-
-        return $fields[0] ?? null;
+        return SetCookieHeaders::unique(self::all($response), $definition);
     }
 
     /** Replace only the matching explicit scope; preserve other fields. */

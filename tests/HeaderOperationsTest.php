@@ -57,3 +57,15 @@ it('validates unique response names independently of explicit scope and case', f
     expect(fn () => SetCookieHeaders::assertUniqueNames(['a=x; Path=/; Path=/other']))
         ->toThrow(InvalidArgumentException::class);
 });
+
+
+it('keeps the unique response scope lookup contract in the transport-independent core', function (): void {
+    $definition = new CookieDefinition('sid', '/app');
+    $field = 'sid=old; Path=/app; Future=feature';
+    $other = 'sid=other; Path=/';
+    expect(SetCookieHeaders::unique([$other], $definition))->toBeNull()
+        ->and(SetCookieHeaders::unique([$other, $field], $definition))->toBe($field)
+        ->and(SetCookieHeaders::unique(['sid=x; Path=/app; Path=/'], $definition))->toBeNull();
+    expect(fn () => SetCookieHeaders::unique([$field, $field], $definition))->toThrow(InvalidArgumentException::class);
+    expect(fn () => SetCookieHeaders::unique(["other=x\r\nX-Bad: x", $field], $definition))->toThrow(InvalidArgumentException::class);
+});
