@@ -31,7 +31,7 @@
     },
     "componenta/auth-jwt": {
       "repository": "componenta/auth-jwt",
-      "sha": "a92f99cf48f22cb8ec5b5ee232bb826aad3d2e5d",
+      "sha": "156dd3846709eb291b509f042791c2f117a0566b",
       "version": "2.0.0"
     },
     "componenta/auth-magic-link": {
@@ -56,7 +56,7 @@
     },
     "componenta/auth-remember-me": {
       "repository": "componenta/auth-remember-me",
-      "sha": "33da3783812697e3c3a63238ab105fd1d60c3bd7",
+      "sha": "8545479c5d4cd2727a91da131114c32cf359923f",
       "version": "3.0.0"
     },
     "componenta/auth-session": {
