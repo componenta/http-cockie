@@ -142,3 +142,13 @@ it('creates a wire pair from logical bytes without double decoding', function ()
         ->and($pair->decodedValue())->toBe('a+b c%')
         ->and(CookieHeader::serialize([$pair]))->toBe('name=a%2Bb%20c%25');
 });
+
+
+it('accepts PSR header arrays with arbitrary keys and returns an ordered list', function (): void {
+    $cookie = (new CookieDefinition('sid'))->create('new');
+    expect(SetCookieHeaders::replace([
+        2 => 'sid=old; Path=/',
+        'preserve' => 'other=x; Path=/',
+        9 => 'sid=other; Path=/app',
+    ], $cookie))->toBe(['other=x; Path=/', 'sid=other; Path=/app', $cookie->toHeader()]);
+});

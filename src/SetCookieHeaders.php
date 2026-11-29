@@ -15,7 +15,7 @@ final class SetCookieHeaders
      * Replace only the same explicit name/domain/path/partitioned scope.
      * Preserve unrelated or ambiguous existing fields byte-for-byte.
      *
-     * @param list<string> $headers
+     * @param array<array-key, string> $headers
      * @return list<string>
      */
     public static function replace(#[SensitiveParameter] array $headers, #[SensitiveParameter] Cookie $cookie): array
