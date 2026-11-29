@@ -1,6 +1,6 @@
 # Componenta HTTP Cookie
 
-Framework-independent HTTP cookies for 64-bit PHP 8.4+. No runtime dependencies, global state, PSR-7 or native SAPI calls.
+Framework-independent HTTP cookies for 64-bit PHP 8.4+. The core has no PSR-7 imports, global state or native SAPI calls. The included PSR-7 adapters depend only on `psr/http-message` (1.x or 2.x), not on a particular implementation.
 
 ```bash
 composer require componenta/http-cookie
@@ -40,7 +40,39 @@ All read/parse methods accept an optional `CookieHeaderLimits` (defaults when su
 
 Use `matching(array $headers, CookieDefinition $definition): array` to retrieve raw matching fields and `remove(array $headers, CookieDefinition $definition): array` to remove staged fields. Neither is a browser-side deletion; issue `definition->expire()` instead. For credentials with one exclusive name, `replaceExclusive(array $headers, Cookie $cookie): array` rejects unclassifiable fields and same-name conflicting scopes; it preserves unrelated classifiable fields. This conservative mode is intentionally stricter than ordinary scoped replacement.
 
-PSR-7 adapters may pass individual values from `getHeader('Cookie')` / `getHeader('Set-Cookie')` and apply returned response fields with `withHeader()`. `getCookieParams()` is a separate parsed representation; only pass it as fallback when appropriate. `SensitiveParameter` and redacted debug dumps are not encryption: serialization, JSON encoding, reflection, direct property access and ordinary application logging can reveal values.
+`SensitiveParameter` and redacted debug dumps are not encryption: serialization, JSON encoding, reflection, direct property access and ordinary application logging can reveal values.
+
+## PSR-7 integration
+
+The same package includes `Componenta\Http\Cookie\Psr7\RequestCookies` and `ResponseCookies`. Both are stateless helpers. No concrete PSR-7 implementation is required at runtime.
+
+### RequestCookies
+
+| Method | Contract |
+|---|---|
+| `all(RequestInterface $request, ?CookieHeaderLimits $limits = null): array` | All wire pairs, including duplicates, in field order. |
+| `get(RequestInterface $request, string $name, ?CookieHeaderLimits $limits = null): ?CookiePair` | Unique wire pair; throws InvalidArgumentException for malformed fields or duplicate matching names. |
+| `readValue(ServerRequestInterface $request, string $name, ?CookieHeaderLimits $limits = null): ?string` | Decodes the unique wire value once; only if there are no original field values, reads an already parsed string parameter without decoding. |
+| `set(RequestInterface $request, CookiePair $pair, ?CookieHeaderLimits $limits = null): RequestInterface` | Returns a request with all matching wire pairs replaced by one; unrelated duplicates survive. |
+| `remove(RequestInterface $request, string $name, ?CookieHeaderLimits $limits = null): RequestInterface` | Removes matching wire pairs; removes the field when the last pair is removed. |
+
+Mutation never changes the original request. Changed wire pairs are serialized into a single Cookie field. Limits apply to the input and any resulting field.
+
+**Two independent representations:** `all()`, `get()`, `set()` and `remove()` operate exclusively on wire fields; they do not modify `getCookieParams()`. If a server request has separately supplied parameters, removing the last wire field makes them eligible for the explicit fallback in `readValue()`. When intentionally editing the parsed representation as well, update it explicitly with `withCookieParams()`; when you need wire-only reads, use `get()?->decodedValue()`. Never use the parsed fallback to resolve malformed or duplicate wire credentials.
+
+### ResponseCookies
+
+| Method | Contract |
+|---|---|
+| `all(ResponseInterface $response): array` | Raw, separate Set-Cookie fields. |
+| `matching(ResponseInterface $response, CookieDefinition $definition): array` | All raw fields with the matching explicit name/domain/path/partitioned scope. |
+| `get(ResponseInterface $response, CookieDefinition $definition): ?string` | Exact matching raw field or null; rejects repeated matching scopes. |
+| `set(ResponseInterface $response, Cookie $cookie): ResponseInterface` | Replaces only the matching scope. |
+| `setExclusive(ResponseInterface $response, Cookie $cookie): ResponseInterface` | Rejects ambiguous fields or same-name conflicting scopes. Recommended for credentials. |
+| `expire(ResponseInterface $response, CookieDefinition $definition): ResponseInterface` | Issues a deletion cookie for the explicit scope. For an exclusive name, use `setExclusive($response, $definition->expire())`. |
+| `remove(ResponseInterface $response, CookieDefinition $definition): ResponseInterface` | Removes staged fields, not cookies from a browser. |
+
+Matching and retrieval use the core scope classifier, not a full browser Set-Cookie parser. Raw values preserve extensions and unknown attributes. Other fields, response status and body are not changed. Set-Cookie fields are never folded into a comma-joined string.
 
 References: [RFC 6265](https://www.rfc-editor.org/rfc/rfc6265.html), [6265bis draft](https://datatracker.ietf.org/doc/html/draft-ietf-httpbis-rfc6265bis), [Set-Cookie](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie).
 
