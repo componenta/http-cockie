@@ -43,3 +43,19 @@ jobs:
           composer show psr/http-message
       - run: composer analyse
       - run: php tests/Support/psr7-v1.php
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      XDEBUG_MODE: coverage
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: xdebug
+          tools: composer:v2
+      - run: composer install --no-interaction --prefer-dist
+      - run: composer audit
+      - run: composer coverage
+      - run: composer mutation
