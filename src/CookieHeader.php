@@ -44,6 +44,34 @@ final class CookieHeader
         return implode('; ', $parts);
     }
 
+    /**
+     * Replace all occurrences of this name in an ordered request pair list.
+     * Unrelated duplicates are retained.
+     *
+     * @param iterable<CookiePair> $pairs
+     * @return list<CookiePair>
+     */
+    public static function replace(#[SensitiveParameter] iterable $pairs, #[SensitiveParameter] CookiePair $pair): array
+    {
+        return [...self::remove($pairs, $pair->name), $pair];
+    }
+
+    /**
+     * @param iterable<CookiePair> $pairs
+     * @return list<CookiePair>
+     */
+    public static function remove(#[SensitiveParameter] iterable $pairs, string $name): array
+    {
+        Grammar::name($name);
+        $result = [];
+        foreach ($pairs as $pair) {
+            if ($pair->name !== $name) {
+                $result[] = $pair;
+            }
+        }
+        return $result;
+    }
+
     /** Reject duplicate names rather than silently choosing an authentication credential. */
     public static function unique(
         #[SensitiveParameter] string $header,

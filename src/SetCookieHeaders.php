@@ -21,17 +21,89 @@ final class SetCookieHeaders
      */
     public static function replace(#[SensitiveParameter] array $headers, #[SensitiveParameter] Cookie $cookie): array
     {
-        $d = $cookie->definition;
+        return [...self::remove($headers, $cookie->definition), $cookie->toHeader()];
+    }
+
+    /**
+     * Find raw fields with precisely the specified explicit scope.
+     * No browser scope inference or lossy re-serialization is performed.
+     *
+     * @param array<array-key, string> $headers
+     * @return list<string>
+     */
+    public static function matching(
+        #[SensitiveParameter] array $headers,
+        CookieDefinition $definition,
+    ): array {
+        $target = self::definitionScope($definition);
+        $result = [];
+        foreach ($headers as $header) {
+            Grammar::headerValue($header);
+            if (self::scope($header) === $target) {
+                $result[] = $header;
+            }
+        }
+        return $result;
+    }
+
+    /**
+     * Remove pending fields of the explicit scope; this does not expire a
+     * cookie in a browser. To expire, replace using definition->expire().
+     *
+     * @param array<array-key, string> $headers
+     * @return list<string>
+     */
+    public static function remove(
+        #[SensitiveParameter] array $headers,
+        CookieDefinition $definition,
+    ): array {
+        $target = self::definitionScope($definition);
+        $result = [];
+        foreach ($headers as $header) {
+            Grammar::headerValue($header);
+            if (self::scope($header) !== $target) {
+                $result[] = $header;
+            }
+        }
+        return $result;
+    }
+
+    /**
+     * For security-sensitive cookies that must occur only once per name in
+     * a response. Reject unclassifiable fields and same-name other scopes
+     * instead of silently erasing or emitting ambiguous credentials.
+     *
+     * @param array<array-key, string> $headers
+     * @return list<string>
+     */
+    public static function replaceExclusive(
+        #[SensitiveParameter] array $headers,
+        #[SensitiveParameter] Cookie $cookie,
+    ): array {
+        $target = self::definitionScope($cookie->definition);
         $result = [];
         foreach ($headers as $header) {
             Grammar::headerValue($header);
             $scope = self::scope($header);
-            if ($scope !== [$d->name, $d->domain, $d->path, $d->partitioned]) {
+            if ($scope === null) {
+                throw new InvalidArgumentException('Ambiguous Set-Cookie field in exclusive replacement.');
+            }
+            if ($scope[0] !== $target[0]) {
                 $result[] = $header;
+                continue;
+            }
+            if ($scope !== $target) {
+                throw new InvalidArgumentException('Conflicting scope for exclusive cookie name.');
             }
         }
         $result[] = $cookie->toHeader();
         return $result;
+    }
+
+    /** @return array{string, ?string, ?string, bool} */
+    private static function definitionScope(CookieDefinition $definition): array
+    {
+        return [$definition->name, $definition->domain, $definition->path, $definition->partitioned];
     }
 
     /** @return array{string, ?string, ?string, bool}|null */
