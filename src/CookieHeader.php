@@ -153,6 +153,7 @@ final class CookieHeader
     ): \Generator {
         $bytes = $fields = $pairs = 0;
         foreach ($headers as $header) {
+            $header = Grammar::fieldString($header);
             if ($limits !== null) {
                 $size = strlen($header);
                 if (++$fields > $limits->maxFields || $size > $limits->maxBytes - $bytes) {
