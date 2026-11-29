@@ -34,12 +34,35 @@ final class CookieHeader
         return $pairs;
     }
 
-    /** @param iterable<CookiePair> $pairs */
-    public static function serialize(#[SensitiveParameter] iterable $pairs): string
-    {
+    /**
+     * Serialize a single Cookie field. When limits are supplied, check the
+     * exact canonical byte and pair counts before allocating each wire pair.
+     *
+     * @param iterable<CookiePair> $pairs
+     */
+    public static function serialize(
+        #[SensitiveParameter] iterable $pairs,
+        ?CookieHeaderLimits $limits = null,
+    ): string {
         $parts = [];
+        $remaining = $limits->maxBytes ?? PHP_INT_MAX;
         foreach ($pairs as $pair) {
-            $parts[] = self::requirePair($pair)->toHeader();
+            $pair = self::requirePair($pair);
+            if ($limits !== null) {
+                // '=' plus the inter-pair '; ' delimiter, if needed.
+                $overhead = $parts === [] ? 1 : 3;
+                $nameBytes = strlen($pair->name);
+                if (count($parts) >= $limits->maxPairs || $nameBytes > $remaining - $overhead) {
+                    throw new InvalidArgumentException('Resulting Cookie field exceeds configured limits.');
+                }
+                $remaining -= $overhead + $nameBytes;
+                $valueBytes = strlen($pair->value);
+                if ($valueBytes > $remaining) {
+                    throw new InvalidArgumentException('Resulting Cookie field exceeds configured limits.');
+                }
+                $remaining -= $valueBytes;
+            }
+            $parts[] = $pair->toHeader();
         }
         return implode('; ', $parts);
     }
@@ -166,10 +189,16 @@ final class CookieHeader
             if (trim($header, " \t") === '') {
                 continue;
             }
-            foreach (explode(';', $header) as $part) {
-                if ($limits !== null && ++$pairs > $limits->maxPairs) {
+            if ($limits !== null) {
+                // A nonempty field has one more pair than semicolons.
+                // Bound the split array before creating any of its elements.
+                $separators = substr_count($header, ';');
+                if ($separators >= $limits->maxPairs - $pairs) {
                     throw new InvalidArgumentException('Cookie pair limit exceeded.');
                 }
+                $pairs += $separators + 1;
+            }
+            foreach (explode(';', $header) as $part) {
                 yield $part;
             }
         }

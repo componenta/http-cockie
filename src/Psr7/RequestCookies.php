@@ -7,7 +7,6 @@ namespace Componenta\Http\Cookie\Psr7;
 use Componenta\Http\Cookie\CookieHeader;
 use Componenta\Http\Cookie\CookieHeaderLimits;
 use Componenta\Http\Cookie\CookiePair;
-use InvalidArgumentException;
 use Psr\Http\Message\RequestInterface;
 use SensitiveParameter;
 
@@ -85,12 +84,7 @@ final class RequestCookies
             return $request->withoutHeader('Cookie');
         }
 
-        $value = CookieHeader::serialize($pairs);
-        if ($limits !== null && (count($pairs) > $limits->maxPairs || strlen($value) > $limits->maxBytes)) {
-            throw new InvalidArgumentException('Resulting Cookie field exceeds configured limits.');
-        }
-
-        return $request->withHeader('Cookie', $value);
+        return $request->withHeader('Cookie', CookieHeader::serialize($pairs, $limits));
     }
 
     private function __construct() {}

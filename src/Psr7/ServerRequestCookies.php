@@ -8,6 +8,7 @@ use Componenta\Http\Cookie\CookieHeader;
 use Componenta\Http\Cookie\CookieHeaderLimits;
 use Componenta\Http\Cookie\CookiePair;
 use Componenta\Http\Cookie\Internal\Grammar;
+use InvalidArgumentException;
 use Psr\Http\Message\ServerRequestInterface;
 use SensitiveParameter;
 
@@ -53,6 +54,10 @@ final class ServerRequestCookies
     ): ServerRequestInterface {
         Grammar::name($name);
         if ($request->hasHeader('Cookie')) {
+            // Percent encoding never shortens a logical value.
+            if ($limits !== null && strlen($value) > $limits->maxBytes - strlen($name) - 1) {
+                throw new InvalidArgumentException('Resulting Cookie field exceeds configured limits.');
+            }
             $request = RequestCookies::set($request, CookiePair::fromValue($name, $value), $limits);
         }
 
