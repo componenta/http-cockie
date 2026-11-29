@@ -10,6 +10,17 @@ use SensitiveParameter;
 /** @internal */
 final class Grammar
 {
+    /** @return array{string, string} */
+    public static function splitPair(#[SensitiveParameter] string $pair): array
+    {
+        $separator = strpos($pair, '=');
+        if ($separator === false) {
+            throw new InvalidArgumentException('Invalid cookie pair.');
+        }
+
+        return [substr($pair, 0, $separator), substr($pair, $separator + 1)];
+    }
+
     public static function name(string $name): void
     {
         if (preg_match("/\\A[!#$%&'*+.^_\\x60|~0-9A-Za-z-]+\\z/D", $name) !== 1) {
