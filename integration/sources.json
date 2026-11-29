@@ -26,7 +26,7 @@
     },
     "componenta/auth-http": {
       "repository": "componenta/auth-http",
-      "sha": "f9f50d75f070398a48088b9117d215d1d259ee2a",
+      "sha": "b7108cbe86485579b21ab91970fdec387abaf50d",
       "version": "2.0.0"
     },
     "componenta/auth-jwt": {
