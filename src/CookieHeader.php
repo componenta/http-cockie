@@ -39,18 +39,66 @@ final class CookieHeader
     /** Reject duplicate names rather than silently choosing an authentication credential. */
     public static function unique(#[SensitiveParameter] string $header, string $name): ?CookiePair
     {
+        return self::uniqueFromHeaders([$header], $name);
+    }
+
+    /**
+     * Search individual Cookie fields, as received over HTTP/2 and HTTP/3.
+     * Duplicate matching names across fields are just as ambiguous as
+     * duplicates in a single field. Malformed fields are rejected.
+     *
+     * @param iterable<string> $headers
+     */
+    public static function uniqueFromHeaders(
+        #[SensitiveParameter] iterable $headers,
+        string $name,
+    ): ?CookiePair {
         Grammar::name($name);
         $found = null;
-        foreach (self::parse($header) as $pair) {
-            if ($pair->name !== $name) {
-                continue;
+        foreach ($headers as $header) {
+            foreach (self::parse($header) as $pair) {
+                if ($pair->name !== $name) {
+                    continue;
+                }
+                if ($found !== null) {
+                    throw new InvalidArgumentException('Duplicate cookie name.');
+                }
+                $found = $pair;
             }
-            if ($found !== null) {
-                throw new InvalidArgumentException('Duplicate cookie name.');
-            }
-            $found = $pair;
         }
         return $found;
+    }
+
+    /**
+     * Read one logical value from authoritative wire fields, or from already
+     * parsed parameters when the transport provides no original fields.
+     *
+     * The parsed map is never decoded a second time. An explicitly present
+     * non-string parameter is invalid rather than an absent cookie.
+     *
+     * @param array<array-key, string> $headers
+     * @param array<array-key, mixed> $parameters
+     */
+    public static function readValue(
+        #[SensitiveParameter] array $headers,
+        #[SensitiveParameter] array $parameters,
+        string $name,
+    ): ?string {
+        if ($headers !== []) {
+            return self::uniqueFromHeaders($headers, $name)?->decodedValue();
+        }
+
+        Grammar::name($name);
+        if (!array_key_exists($name, $parameters)) {
+            return null;
+        }
+
+        $value = $parameters[$name];
+        if (!is_string($value)) {
+            throw new InvalidArgumentException('Invalid parsed cookie value.');
+        }
+
+        return $value;
     }
 
     private function __construct() {}
