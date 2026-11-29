@@ -14,6 +14,7 @@ final class SetCookieHeaders
     /**
      * Replace only the same explicit name/domain/path/partitioned scope.
      * Preserve unrelated or ambiguous existing fields byte-for-byte.
+     * Reject unsafe control characters instead of returning them for emission.
      *
      * @param array<array-key, string> $headers
      * @return list<string>
@@ -23,6 +24,7 @@ final class SetCookieHeaders
         $d = $cookie->definition;
         $result = [];
         foreach ($headers as $header) {
+            Grammar::headerValue($header);
             $scope = self::scope($header);
             if ($scope !== [$d->name, $d->domain, $d->path, $d->partitioned]) {
                 $result[] = $header;
@@ -36,8 +38,6 @@ final class SetCookieHeaders
     private static function scope(#[SensitiveParameter] string $header): ?array
     {
         try {
-            Grammar::headerValue($header);
-
             // A combined field may contain an unrelated cookie after a comma.
             // Expires dates also contain a comma; do not split on commas or
             // replace a field that could contain another cookie-pair.

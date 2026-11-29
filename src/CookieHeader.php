@@ -39,16 +39,32 @@ final class CookieHeader
     /** Reject duplicate names rather than silently choosing an authentication credential. */
     public static function unique(#[SensitiveParameter] string $header, string $name): ?CookiePair
     {
+        return self::uniqueFromHeaders([$header], $name);
+    }
+
+    /**
+     * Search individual Cookie fields, as received over HTTP/2 and HTTP/3.
+     * Duplicate matching names across fields are just as ambiguous as
+     * duplicates in a single field. Malformed fields are rejected.
+     *
+     * @param iterable<string> $headers
+     */
+    public static function uniqueFromHeaders(
+        #[SensitiveParameter] iterable $headers,
+        string $name,
+    ): ?CookiePair {
         Grammar::name($name);
         $found = null;
-        foreach (self::parse($header) as $pair) {
-            if ($pair->name !== $name) {
-                continue;
+        foreach ($headers as $header) {
+            foreach (self::parse($header) as $pair) {
+                if ($pair->name !== $name) {
+                    continue;
+                }
+                if ($found !== null) {
+                    throw new InvalidArgumentException('Duplicate cookie name.');
+                }
+                $found = $pair;
             }
-            if ($found !== null) {
-                throw new InvalidArgumentException('Duplicate cookie name.');
-            }
-            $found = $pair;
         }
         return $found;
     }
