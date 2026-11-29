@@ -18,7 +18,9 @@ final class Grammar
             throw new InvalidArgumentException('Invalid cookie pair.');
         }
 
-        return [substr($pair, 0, $separator), substr($pair, $separator + 1)];
+        // RFC 6265bis section 4.1.1 permits BWS around "=". Interpret it
+        // only as SP/HTAB, never as whitespace inside a name or value.
+        return [rtrim(substr($pair, 0, $separator), " \t"), ltrim(substr($pair, $separator + 1), " \t")];
     }
 
     public static function name(string $name): void

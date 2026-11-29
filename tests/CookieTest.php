@@ -95,7 +95,7 @@ it('parses repeated cookie names without implicit decoding or collapsing case', 
 
 it('rejects malformed request cookie fields', function (string $header): void {
     expect(fn () => CookieHeader::parse($header))->toThrow(InvalidArgumentException::class);
-})->with(['bare', 'x=1;;y=2', 'x=1;', 'x=a,b', "x=a\r\nX:evil", 'x="bad', '=x', 'x =y']);
+})->with(['bare', 'x=1;;y=2', 'x=1;', 'x=a,b', "x=a\r\nX:evil", 'x="bad', '=x', 'x y=z', 'x= y z', "x\r=y", "x=\ny"]);
 
 it('replaces only the matching explicitly scoped Set-Cookie values', function (): void {
     $headers = [
