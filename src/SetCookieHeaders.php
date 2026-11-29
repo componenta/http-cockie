@@ -188,13 +188,13 @@ final class SetCookieHeaders
             }
 
             $parts = explode(';', $header);
-            $pair = CookiePair::parse(trim($parts[0], " \t"));
+            $pair = CookiePair::parse($parts[0]);
             $domain = $path = null;
             $partitioned = false;
             $seen = [];
 
-            foreach (array_slice($parts, 1) as $part) {
-                $part = trim($part, " \t");
+            for ($index = 1, $count = count($parts); $index < $count; ++$index) {
+                $part = $parts[$index];
                 $equals = strpos($part, '=');
                 $attribute = strtolower(trim($equals === false ? $part : substr($part, 0, $equals), " \t"));
                 if (!in_array($attribute, ['domain', 'path', 'partitioned'], true)) {
