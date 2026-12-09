@@ -78,7 +78,10 @@ jobs:
       - name: Install stable dependencies with the Cookie checkout under test
         working-directory: consumer
         run: |
-          jq -e '(.repositories // [] | length == 0) and ((.["minimum-stability"] // "stable") == "stable")' composer.json
+          jq -e '(.["minimum-stability"] // "stable") == "stable"' composer.json
+          # A consumer's repository overrides are ignored when installed as a dependency.
+          jq 'del(.repositories)' composer.json > composer.packagist.json
+          mv composer.packagist.json composer.json
           composer config --json repositories.cookie '{"type":"path","url":"../cookie","options":{"symlink":true,"versions":{"componenta/http-cookie":"1.0.0"}}}'
           composer update --no-interaction --no-progress --prefer-dist
           jq -e '
