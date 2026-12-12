@@ -130,6 +130,7 @@ it('does not erase a possibly combined Set-Cookie field containing another cooki
         'sid=old; Path=/; Secure, other=value',
         'sid=old; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT, other=value',
         'sid=old; Path=/; extension=x,another=value',
+        "sid=old; Path=/; extension=x,\tnext+\x60|~ \t=two",
     ];
     $valid = 'sid=old; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT';
     expect(SetCookieHeaders::replace([...$combined, $valid], $definition->create('new')))

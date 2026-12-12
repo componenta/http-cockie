@@ -4,6 +4,7 @@
     "type": "library",
     "license": "MIT",
     "require": {
+        "componenta/http": "^2.1",
         "php": "^8.4",
         "php-64bit": "*",
         "psr/http-message": "^1.0 || ^2.0"

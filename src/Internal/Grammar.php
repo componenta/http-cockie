@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Componenta\Http\Cookie\Internal;
 
+use Componenta\Http\HttpToken;
 use InvalidArgumentException;
 use SensitiveParameter;
 
@@ -13,7 +14,6 @@ final class Grammar
     public const int MAX_NAME_VALUE_BYTES = 4096;
     public const int MAX_ATTRIBUTE_VALUE_BYTES = 1024;
 
-    private const string TOKEN_BYTES = '!#$%&\'*+-.^_`|~0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
     private const string COOKIE_OCTETS = '!#$%&\'()*+-./0123456789:<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_`abcdefghijklmnopqrstuvwxyz{|}~';
     private const string PATH_OCTETS = ' !"#$%&\'()*+,-./0123456789:<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~';
     private const string DOMAIN_LABEL_BYTES = 'abcdefghijklmnopqrstuvwxyz0123456789-';
@@ -36,7 +36,7 @@ final class Grammar
 
     public static function name(string $name): void
     {
-        if ($name === '' || strspn($name, self::TOKEN_BYTES) !== strlen($name)) {
+        if (!HttpToken::isValid($name)) {
             throw new InvalidArgumentException('Invalid cookie name.');
         }
     }
@@ -113,7 +113,7 @@ final class Grammar
         while (($comma = strpos($value, ',', $offset)) !== false) {
             $offset = $comma + 1;
             $start = $offset + strspn($value, " \t", $offset);
-            $end = $start + strspn($value, self::TOKEN_BYTES, $start);
+            $end = $start + HttpToken::prefixLength($value, $start);
             if ($end === $start) {
                 continue;
             }
