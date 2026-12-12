@@ -31,7 +31,9 @@ jobs:
           php-version: ${{ matrix.php }}
           coverage: none
           tools: composer:v2
+      - run: bash .github/ci/pin-http.sh configure
       - run: composer install --no-interaction --prefer-dist
+      - run: bash .github/ci/pin-http.sh verify
       - name: Compare baseline and candidate on the same runner
         shell: bash
         env:

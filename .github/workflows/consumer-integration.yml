@@ -83,7 +83,9 @@ jobs:
           jq 'del(.repositories)' composer.json > composer.packagist.json
           mv composer.packagist.json composer.json
           composer config --json repositories.cookie '{"type":"path","url":"../cookie","options":{"symlink":true,"versions":{"componenta/http-cookie":"1.0.0"}}}'
+          bash ../cookie/.github/ci/pin-http.sh configure
           composer update --no-interaction --no-progress --prefer-dist
+          bash ../cookie/.github/ci/pin-http.sh verify
           jq -e '
             .["minimum-stability"] == "stable" and
             (.["stability-flags"] | length == 0) and (.aliases | length == 0) and

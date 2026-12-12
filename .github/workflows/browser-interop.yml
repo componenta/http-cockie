@@ -25,7 +25,9 @@ jobs:
           php-version: '8.4'
           coverage: none
           tools: composer:v2
+      - run: bash .github/ci/pin-http.sh configure
       - run: composer install --no-dev --no-interaction --prefer-dist
+      - run: bash .github/ci/pin-http.sh verify
       - run: |
           python3 -m venv .browser-venv
           .browser-venv/bin/python -m pip install playwright==1.57.0

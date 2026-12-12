@@ -18,7 +18,9 @@ jobs:
           tools: composer:v2
       - run: composer validate --strict
       - run: find src tests benchmarks -name '*.php' -print0 | xargs -0 -n1 php -l
+      - run: bash .github/ci/pin-http.sh configure
       - run: composer install --no-interaction --prefer-dist
+      - run: bash .github/ci/pin-http.sh verify
       - run: composer check
       - run: php -d memory_limit=24M tests/Support/bounded-memory.php
       - run: vendor/bin/pest --order-by=random --random-order-seed=20261129
@@ -36,12 +38,14 @@ jobs:
           php-version: ${{ matrix.php }}
           coverage: none
           tools: composer:v2
+      - run: bash .github/ci/pin-http.sh configure
       - name: Install the oldest PSR-7 contract with Slim
         run: |
           composer remove --dev --no-update guzzlehttp/psr7 laminas/laminas-diactoros nyholm/psr7
           composer require --no-update psr/http-message:1.0.1
           composer update --no-interaction --prefer-dist
           composer show psr/http-message
+      - run: bash .github/ci/pin-http.sh verify
       - run: composer analyse
       - run: php tests/Support/psr7-v1.php
   quality:
@@ -56,7 +60,9 @@ jobs:
           php-version: '8.4'
           coverage: xdebug
           tools: composer:v2
+      - run: bash .github/ci/pin-http.sh configure
       - run: composer install --no-interaction --prefer-dist
+      - run: bash .github/ci/pin-http.sh verify
       - run: composer audit
       - run: composer coverage
       - run: composer mutation
