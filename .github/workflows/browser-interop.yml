@@ -1,7 +1,7 @@
 name: Browser cookie interoperability
 on:
   push:
-    branches: [main, 'fix/**', 'refactor/**']
+    branches: [main, dev, 'fix/**', 'refactor/**']
     paths: ['src/**', 'tests/Support/browser-*', '.github/workflows/browser-interop.yml']
   pull_request:
     paths: ['src/**', 'tests/Support/browser-*', '.github/workflows/browser-interop.yml']

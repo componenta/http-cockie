@@ -1,7 +1,7 @@
 name: Cookie performance regression
 on:
   push:
-    branches: [main, 'fix/**', 'refactor/**']
+    branches: [main, dev, 'fix/**', 'refactor/**']
     paths: ['src/**', 'benchmarks/**', 'phpbench.json', '.github/workflows/performance.yml']
   pull_request:
     paths: ['src/**', 'benchmarks/**', 'phpbench.json', '.github/workflows/performance.yml']

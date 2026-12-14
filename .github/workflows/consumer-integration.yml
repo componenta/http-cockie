@@ -2,7 +2,7 @@ name: Cookie consumer integration
 
 on:
   push:
-    branches: [main, 'fix/**', 'refactor/**', 'verify/**']
+    branches: [main, dev, 'fix/**', 'refactor/**', 'verify/**']
   pull_request:
   workflow_dispatch:
     inputs:
