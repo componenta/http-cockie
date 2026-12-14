@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-branch='refactor/shared-http-token-scan'
+branch='refactor/shared-contracts-20261212'
 if [[ "${GITHUB_REF:-}" != "refs/heads/$branch" && "${GITHUB_HEAD_REF:-}" != "$branch" ]]; then
     exit 0
 fi
 
-export HTTP_TOKEN_SOURCE_SHA=c065802ff7311a596849477402b05742070c388f
+export HTTP_TOKEN_SOURCE_SHA=d4706875396bdea2462aa4efa1a458c0ec1a3f89
 
 case "${1:-}" in
     configure)
@@ -18,7 +18,7 @@ case "${1:-}" in
         repository="$(php -r '
             $package = json_decode(file_get_contents($argv[1]), true, flags: JSON_THROW_ON_ERROR);
             $sha = getenv("HTTP_TOKEN_SOURCE_SHA");
-            $package["version"] = "2.1.0";
+            $package["version"] = "2.2.0";
             $package["dist"] = [
                 "type" => "zip",
                 "url" => "https://api.github.com/repos/componenta/http/zipball/" . $sha,
