@@ -6,7 +6,7 @@ if [[ "${GITHUB_REF:-}" != "refs/heads/$branch" && "${GITHUB_HEAD_REF:-}" != "$b
     exit 0
 fi
 
-export HTTP_TOKEN_SOURCE_SHA=d4706875396bdea2462aa4efa1a458c0ec1a3f89
+export HTTP_TOKEN_SOURCE_SHA=a3162408d538bc85b291f15946016a1c1c78cfb1
 
 case "${1:-}" in
     configure)
