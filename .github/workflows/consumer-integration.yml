@@ -82,7 +82,7 @@ jobs:
           # A consumer's repository overrides are ignored when installed as a dependency.
           jq 'del(.repositories)' composer.json > composer.packagist.json
           mv composer.packagist.json composer.json
-          composer config --json repositories.cookie '{"type":"path","url":"../cookie","options":{"symlink":true,"versions":{"componenta/http-cookie":"1.0.0"}}}'
+          composer config --json repositories.cookie '{"type":"path","url":"../cookie","options":{"symlink":true,"versions":{"componenta/http-cookie":"1.0.1"}}}'
           bash ../cookie/.github/ci/pin-http.sh configure
           composer update --no-interaction --no-progress --prefer-dist
           bash ../cookie/.github/ci/pin-http.sh verify
@@ -115,20 +115,30 @@ jobs:
         if: matrix.consumer == 'session'
         working-directory: consumer
         run: composer analyse
-      - name: Verify native CSRF cookie emission over HTTP
-        if: matrix.consumer == 'http-csrf-middleware'
+      - name: Verify Session cookie emission over HTTP
+        if: matrix.consumer == 'session'
         working-directory: consumer
         shell: bash
         run: |
           cat > cookie-sapi-test.php <<'PHP'
           <?php
           require __DIR__ . '/vendor/autoload.php';
-          header('Set-Cookie: unrelated=x; Path=/; HttpOnly', false);
-          $manager = new Componenta\Http\Middleware\Csrf\CookieCsrfTokenManager();
-          $manager->generate();
-          $manager->generate();
+          $manager = new Componenta\Session\Cookie\SessionCookieManager();
+          $options = new Componenta\Session\SessionCookieOptions(lifetime: 7200);
+          $generator = new Componenta\Session\SessionIdGenerator();
+          $response = new Nyholm\Psr7\Response(200, ['Set-Cookie' => ['unrelated=x; Path=/; HttpOnly']]);
+          $response = $manager->write($response, $generator->generate(), $options);
+          $id = $generator->generate();
+          $response = $manager->write($response, $id, $options);
+          $field = Componenta\Http\Cookie\Psr7\ResponseCookies::get($response, $options->toCookieDefinition());
+          if ($field === null || !str_starts_with($field, $options->name . '=' . $id->value . ';')) {
+              throw new RuntimeException('Session cookie was not replaced.');
+          }
           if (isset($_GET['clear'])) {
-              $manager->clear();
+              $response = $manager->clear($response, $options);
+          }
+          foreach ($response->getHeader('Set-Cookie') as $field) {
+              header('Set-Cookie: ' . $field, false);
           }
           echo 'ok';
           PHP
@@ -144,9 +154,9 @@ jobs:
               fields = [line for line in pathlib.Path(f'/tmp/cookie-{kind}.headers').read_text().splitlines() if line.lower().startswith('set-cookie:')]
               assert len(fields) == 2, fields
               assert 'Set-Cookie: unrelated=x; Path=/; HttpOnly' in fields, fields
-              own = next(line for line in fields if line.startswith('Set-Cookie: __Host-csrf_token='))
+              own = next(line for line in fields if line.startswith('Set-Cookie: __Host-id='))
               if kind == 'clear':
-                  assert own == 'Set-Cookie: __Host-csrf_token=; Path=/; SameSite=Strict; Secure; HttpOnly; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0', own
+                  assert own == 'Set-Cookie: __Host-id=; Path=/; SameSite=Lax; Secure; HttpOnly; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0', own
               else:
-                  assert re.fullmatch(r'Set-Cookie: __Host-csrf_token=[a-f0-9]{64}; Path=/; SameSite=Strict; Secure; HttpOnly; Expires=.+ GMT; Max-Age=7200', own), own
+                  assert re.fullmatch(r'Set-Cookie: __Host-id=[a-f0-9]{64}; Path=/; SameSite=Lax; Secure; HttpOnly; Expires=.+ GMT; Max-Age=7200', own), own
           PY

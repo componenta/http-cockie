@@ -27,7 +27,13 @@ it('rejects duplicates even when split into physical fields or separated by othe
 it('never returns existing header field values containing control characters', function (string $header): void {
     $cookie = (new CookieDefinition('sid'))->create('new');
     expect(fn () => SetCookieHeaders::replace([$header], $cookie))->toThrow(InvalidArgumentException::class);
-})->with(["other=x\r\nX-Evil: yes", "sid=x\n; Path=/", "a=\0", "a=\x7f", "a=\x0b"]);
+})->with([
+    'CRLF' => "other=x\r\nX-Evil: yes",
+    'LF' => "sid=x\n; Path=/",
+    'NUL' => "a=\0",
+    'DEL' => "a=\x7f",
+    'vertical tab' => "a=\x0b",
+]);
 
 it('preserves safe malformed fields without losing unrelated valid cookies', function (): void {
     $cookie = (new CookieDefinition('sid'))->create('new');
