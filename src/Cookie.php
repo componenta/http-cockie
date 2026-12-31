@@ -8,6 +8,8 @@ use Componenta\Http\Cookie\Internal\Grammar;
 use InvalidArgumentException;
 use SensitiveParameter;
 
+use function implode;
+
 /** An immutable outgoing Set-Cookie field value. */
 final readonly class Cookie
 {

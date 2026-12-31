@@ -8,6 +8,8 @@ use Componenta\Http\Cookie\Internal\Grammar;
 use InvalidArgumentException;
 use SensitiveParameter;
 
+use function str_starts_with;
+
 /** Reusable server-side cookie name, scope and attributes, without a value. */
 final readonly class CookieDefinition
 {

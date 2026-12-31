@@ -41,10 +41,6 @@ final class ServerRequestCookies
      * Set a logical value. If original fields exist, update the wire pair
      * and the corresponding parsed parameter; otherwise update only the map.
      * Unrelated parameters are preserved and never synthesized into headers.
-     *
-     * @template T of ServerRequestInterface
-     * @param T $request
-     * @return T
      */
     public static function set(
         #[SensitiveParameter] ServerRequestInterface $request,
@@ -77,10 +73,6 @@ final class ServerRequestCookies
      * field after removing the last wire pair: otherwise stale parsed
      * parameters could become authoritative. Use RequestCookies for outbound
      * header editing, where the empty field should instead be removed.
-     *
-     * @template T of ServerRequestInterface
-     * @param T $request
-     * @return T
      */
     public static function remove(
         #[SensitiveParameter] ServerRequestInterface $request,

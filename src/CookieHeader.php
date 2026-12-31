@@ -8,6 +8,9 @@ use Componenta\Http\Cookie\Internal\Grammar;
 use InvalidArgumentException;
 use SensitiveParameter;
 
+use function implode;
+use function trim;
+
 /** Strict request Cookie field parsing, without implicit decoding or key folding. */
 final class CookieHeader
 {

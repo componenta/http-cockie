@@ -8,6 +8,11 @@ use Componenta\Http\HttpToken;
 use InvalidArgumentException;
 use SensitiveParameter;
 
+use function str_starts_with;
+use function strpos;
+use function substr;
+use function trim;
+
 /** @internal */
 final class Grammar
 {

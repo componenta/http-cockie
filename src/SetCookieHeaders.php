@@ -8,6 +8,10 @@ use Componenta\Http\Cookie\Internal\Grammar;
 use InvalidArgumentException;
 use SensitiveParameter;
 
+use function in_array;
+use function strpos;
+use function trim;
+
 /** Operations on individual Set-Cookie field values (never comma-joined). */
 final class SetCookieHeaders
 {
